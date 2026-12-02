@@ -1,9 +1,0 @@
-*.class
-target/
-build/
-dist/
-bin/
-nbproject/private/
-.vscode/
-.DS_Store
-Thumbs.db
