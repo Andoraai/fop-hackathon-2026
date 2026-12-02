@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f8f5">
+  <meta name="description" content="HopIn UM helps University of Malaya students find and share campus rides.">
+  <link rel="icon" type="image/webp" href="assets/HopIn.webp">
+  <title>HopIn UM — Campus rides, together</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #17352f;
+      --ink-soft: #49645d;
+      --green: #23664f;
+      --green-dark: #174b3a;
+      --green-light: #e6f2e9;
+      --mint: #f0f7f1;
+      --canvas: #f5f8f5;
+      --white: #fff;
+      --line: #dce7df;
+      --muted: #64776f;
+      --gold: #a66b23;
+      --gold-light: #fff5e5;
+      --danger: #a53d3d;
+      --shadow: 0 12px 32px rgb(23 53 47 / 7%);
+      --radius: 22px;
+      --tap: 48px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--canvas); scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible,
+    textarea:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid #78a98c;
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .58; }
+    .icon { width: 21px; height: 21px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .app-shell { min-height: 100dvh; }
+    .topbar {
+      position: sticky;
+      z-index: 5;
+      top: 0;
+      display: flex;
+      height: 74px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 max(22px, calc((100vw - 1200px) / 2));
+      border-bottom: 1px solid rgb(220 231 223 / 85%);
+      background: rgb(245 248 245 / 94%);
+      backdrop-filter: blur(16px);
+    }
+    .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; }
+    .brand-mark { display: grid; width: 40px; height: 40px; overflow: hidden; place-items: center; border: 1px solid var(--line); border-radius: 13px; background: white; }
+    .brand-mark img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
+    .brand-name { font-size: 17px; font-weight: 780; letter-spacing: -.5px; }
+    .brand-name span { color: var(--green); }
+    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-button {
+      display: inline-grid;
+      width: var(--tap);
+      height: var(--tap);
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 15px;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .icon-button:hover { border-color: var(--line); background: var(--white); }
+    .avatar {
+      display: inline-grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid #c9ded0;
+      border-radius: 50%;
+      color: var(--green-dark);
+      background: #e9f4eb;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .avatar.large { width: 56px; height: 56px; font-size: 15px; }
+    .avatar.amber { color: #82551c; background: #fff0d6; border-color: #efdcbb; }
+    .avatar.blue { color: #335b75; background: #e4f0f6; border-color: #cfdfeb; }
+    .avatar.rose { color: #895052; background: #fae9e9; border-color: #efd2d3; }
+    .layout { display: grid; width: min(1200px, 100%); min-height: calc(100dvh - 74px); grid-template-columns: 220px minmax(0, 1fr); margin: 0 auto; }
+    .sidebar { display: flex; flex-direction: column; gap: 26px; padding: 28px 16px 30px 0; }
+    .nav-label { margin: 0 0 8px 12px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+    .side-nav { display: grid; gap: 5px; }
+    .nav-button {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 14px;
+      color: var(--ink-soft);
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: color .18s ease, background-color .18s ease;
+    }
+    .nav-button:hover { background: #eaf1eb; }
+    .nav-button[aria-current="page"] { color: var(--green-dark); background: var(--green-light); font-weight: 750; }
+    .nav-button .icon { width: 20px; height: 20px; }
+    .side-help {
+      margin-top: auto;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      background: var(--white);
+    }
+    .side-help p { margin: 7px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .side-help button { display: inline-flex; min-height: 38px; align-items: center; gap: 7px; padding: 0; border: 0; color: var(--green); background: none; font-size: 12px; font-weight: 760; cursor: pointer; }
+    .main { min-width: 0; padding: 31px 0 54px 27px; }
+    .screen { display: none; animation: appear .2s ease-out; }
+    .screen.active { display: block; }
+    @keyframes appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; }
+    h1, h2, h3, p { overflow-wrap: anywhere; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 36px); font-weight: 760; letter-spacing: -1.35px; line-height: 1.14; }
+    h2 { margin: 0; font-size: 20px; font-weight: 760; letter-spacing: -.45px; }
+    h3 { margin: 0; font-size: 15px; font-weight: 730; }
+    .subheading { max-width: 540px; margin: 9px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .preview-note { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #e8dfc9; border-radius: 999px; color: #745323; background: #fffaf0; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .preview-note .icon { width: 15px; height: 15px; }
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 220px;
+      overflow: hidden;
+      grid-template-columns: minmax(0, 1.15fr) minmax(190px, .75fr);
+      align-items: center;
+      padding: 29px 31px;
+      border-radius: 26px;
+      color: #fff;
+      background: linear-gradient(118deg, #1a5944, #2d7657);
+      box-shadow: var(--shadow);
+    }
+    .hero::after { position: absolute; right: 130px; bottom: -132px; width: 275px; height: 275px; border: 1px solid rgb(255 255 255 / 13%); border-radius: 50%; content: ""; }
+    .hero-copy { position: relative; z-index: 1; max-width: 430px; }
+    .hero .eyebrow { color: #c9e6d0; }
+    .hero h1 { max-width: 390px; font-size: clamp(27px, 4vw, 38px); }
+    .hero p { margin: 11px 0 19px; color: #e0eee4; font-size: 14px; line-height: 1.55; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .hero-art { position: relative; display: grid; min-height: 150px; place-items: center; }
+    .art-circle { position: absolute; width: 174px; height: 174px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 50%; }
+    .art-circle::before, .art-circle::after { position: absolute; border: 1px solid rgb(255 255 255 / 14%); border-radius: 50%; content: ""; }
+    .art-circle::before { inset: 18px; }
+    .art-circle::after { inset: 39px; }
+    .art-car { position: relative; z-index: 1; display: grid; width: 94px; height: 94px; place-items: center; border: 1px solid rgb(255 255 255 / 28%); border-radius: 28px; color: white; background: rgb(255 255 255 / 12%); transform: rotate(-7deg); }
+    .art-car .icon { width: 51px; height: 51px; stroke-width: 1.35; }
+    .button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 740;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .16s ease, background-color .16s ease, border-color .16s ease;
+    }
+    .button:hover:not(:disabled) { transform: translateY(-1px); }
+    .button .icon { width: 18px; height: 18px; }
+    .button-light { color: var(--green-dark); background: #fff; }
+    .button-light:hover { background: #eef6ef; }
+    .button-quiet { color: #fff; border-color: rgb(255 255 255 / 34%); background: rgb(255 255 255 / 7%); }
+    .button-quiet:hover { background: rgb(255 255 255 / 15%); }
+    .button-primary { color: #fff; background: var(--green); }
+    .button-primary:hover:not(:disabled) { background: var(--green-dark); }
+    .button-outline { border-color: var(--line); color: var(--ink-soft); background: var(--white); }
+    .button-outline:hover { border-color: #a9c7b2; background: var(--mint); }
+    .button-soft { color: var(--green-dark); background: var(--green-light); }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 27px 0 14px; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .text-button { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; border: 0; color: var(--green); background: transparent; font-size: 12px; font-weight: 760; cursor: pointer; }
+    .search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: 16px 0 13px; }
+    .search-box { display: flex; min-height: 48px; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line); border-radius: 15px; background: var(--white); }
+    .search-box .icon { color: var(--muted); }
+    .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
+    .search-box input::placeholder { color: #819087; }
+    .filters { display: flex; overflow-x: auto; gap: 8px; padding: 1px 1px 7px; scrollbar-width: thin; }
+    .filter-chip { min-height: 40px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); background: var(--white); font-size: 12px; font-weight: 690; white-space: nowrap; cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+    .filter-chip:hover { border-color: #aac7b3; }
+    .filter-chip[aria-pressed="true"] { border-color: var(--green); color: #fff; background: var(--green); }
+    .ride-list { display: grid; grid-template-columns: 1fr; gap: 13px; }
+    .ride-card { position: relative; display: grid; min-width: 0; min-height: 190px; grid-template-columns: minmax(0, 1fr) minmax(170px, 34%); align-items: stretch; gap: 8px; overflow: hidden; padding: 20px 22px; border: 1px solid var(--line); border-radius: 24px; background: var(--white); box-shadow: 0 3px 14px rgb(23 53 47 / 3%); transition: border-color .17s ease, box-shadow .17s ease, transform .17s ease; }
+    .ride-card:hover { border-color: #b6d0bd; box-shadow: var(--shadow); transform: translateY(-2px); }
+    .ride-card-main { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .ride-vehicle-art { grid-column: 2; grid-row: 1; width: 100%; height: 190px; object-fit: contain; filter: hue-rotate(30deg) saturate(.35) brightness(1.15); }
+    .ride-profile { display: flex; max-width: calc(100% - 44px); align-items: center; gap: 12px; }
+    .ride-profile .avatar { width: 48px; height: 48px; font-size: 13px; }
+    .ride-driver-copy { min-width: 0; }
+    .ride-driver-copy .driver-name { font-size: 15px; }
+    .vehicle-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .ride-card .ride-route { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; max-width: 560px; }
+    .ride-route-row { display: grid; min-width: 0; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 9px; }
+    .ride-route-row .icon { width: 20px; height: 20px; color: var(--green); stroke-width: 2.2; }
+    .ride-card .route-place { display: block; overflow: hidden; font-size: clamp(14px, 1.8vw, 19px); line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+    .tag { display: inline-flex; min-height: 27px; align-items: center; gap: 5px; padding: 0 9px; border-radius: 999px; color: var(--green-dark); background: var(--green-light); font-size: 10px; font-weight: 780; }
+    .tag .icon { width: 14px; height: 14px; }
+    .tag.muted { color: var(--ink-soft); background: #f0f3f0; }
+    .tag.preview { color: #745323; background: #fff5e5; }
+    .ride-route { display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 9px; }
+    .route-line { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 0 4px; }
+    .route-line::before { position: absolute; top: 13px; bottom: 13px; left: 6px; border-left: 1px dashed #afc7b6; content: ""; }
+    .route-dot { z-index: 1; width: 13px; height: 13px; border: 3px solid #b1d5bc; border-radius: 50%; background: white; }
+    .route-dot.end { border-color: var(--green); }
+    .route-label { margin: 0 0 3px; color: var(--muted); font-size: 10px; }
+    .route-place { overflow: hidden; margin: 0; font-size: 13px; font-weight: 730; text-overflow: ellipsis; white-space: nowrap; }
+    .route-stop + .route-stop { margin-top: 15px; }
+    .ride-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 18px; margin: 0; color: var(--ink-soft); font-size: 13px; }
+    .meta-item { display: inline-flex; align-items: center; gap: 5px; }
+    .meta-item .icon { width: 19px; height: 19px; color: var(--green); }
+    .driver-row { justify-content: flex-start; min-width: 0; }
+    .driver-name { overflow: hidden; font-size: 11px; font-weight: 730; text-overflow: ellipsis; white-space: nowrap; }
+    .driver-note { color: var(--muted); font-size: 10px; }
+    .ride-open { position: absolute; z-index: 2; top: 17px; right: 17px; display: inline-grid; width: 42px; height: 42px; place-items: center; border: 1px solid #dfe9e1; border-radius: 50%; color: var(--green-dark); background: rgb(255 255 255 / 92%); cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
+    .ride-open:hover { border-color: #abc9b3; background: #edf6ee; }
+    .ride-open .icon { width: 21px; height: 21px; }
+    .empty-state { grid-column: 1 / -1; padding: 30px; border: 1px dashed #c4d7c9; border-radius: 20px; color: var(--muted); background: #fbfdfb; text-align: center; }
+    .empty-state p { margin: 7px 0 0; font-size: 13px; }
+    .tip-card { display: flex; align-items: flex-start; gap: 12px; margin-top: 19px; padding: 15px; border: 1px solid #d6e8d9; border-radius: 17px; background: var(--mint); }
+    .tip-icon { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; border-radius: 12px; color: var(--green); background: white; }
+    .tip-icon .icon { width: 18px; height: 18px; }
+    .tip-card h3 { font-size: 12px; }
+    .tip-card p { margin: 4px 0 0; color: var(--ink-soft); font-size: 11px; line-height: 1.5; }
+    .card { padding: 21px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); box-shadow: 0 3px 16px rgb(23 53 47 / 3%); }
+    .form-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(230px, .65fr); align-items: start; gap: 16px; }
+    .form-card { display: grid; gap: 17px; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field { display: grid; gap: 7px; min-width: 0; }
+    .field.full { grid-column: 1 / -1; }
+    .field label, .field-label { color: var(--ink); font-size: 12px; font-weight: 740; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 12px;
+      border: 1px solid #d7e2da;
+      border-radius: 12px;
+      color: var(--ink);
+      background: #fff;
+      font-size: 13px;
+    }
+    .field textarea { min-height: 88px; resize: vertical; }
+    .field input::placeholder, .field textarea::placeholder { color: #84938a; }
+    .field-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+    .choice-row { display: flex; flex-wrap: wrap; gap: 9px; }
+    .choice { position: relative; display: flex; min-height: 47px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; color: var(--ink-soft); background: var(--white); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .choice:has(input:checked) { border-color: #86ad91; color: var(--green-dark); background: var(--mint); }
+    .choice input { accent-color: var(--green); }
+    .check-row { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+    .check-row input { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--green); }
+    .notice { padding: 12px 13px; border: 1px solid #eadfc8; border-radius: 13px; color: #6f562d; background: #fffaf0; font-size: 11px; line-height: 1.5; }
+    .notice strong { color: #614719; }
+    .form-aside { display: grid; gap: 13px; }
+    .aside-art { display: grid; min-height: 142px; place-items: center; border-radius: 18px; color: var(--green); background: var(--mint); }
+    .aside-art .icon { width: 62px; height: 62px; stroke-width: 1.3; }
+    .bullet-list { display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .bullet-list li { display: flex; gap: 9px; align-items: flex-start; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
+    .bullet-list .icon { width: 16px; height: 16px; color: var(--green); }
+    .back-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; margin-bottom: 17px; border: 0; color: var(--green); background: transparent; font-size: 12px; font-weight: 740; cursor: pointer; }
+    .back-link .icon { width: 17px; height: 17px; }
+    .detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 15px; }
+    .detail-route { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; margin: 21px 0; }
+    .detail-route .route-line { min-height: 72px; }
+    .detail-route .route-stop + .route-stop { margin-top: 27px; }
+    .detail-route .route-place { font-size: 16px; }
+    .detail-driver { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .detail-driver div:last-child { display: grid; gap: 4px; }
+    .detail-driver .driver-note { font-size: 11px; }
+    .detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 17px; }
+    .fact { display: flex; min-height: 66px; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: #f6f9f6; }
+    .fact .tip-icon { width: 34px; height: 34px; background: white; }
+    .fact span { display: block; color: var(--muted); font-size: 10px; }
+    .fact strong { display: block; margin-top: 3px; font-size: 12px; }
+    .detail-side { display: grid; align-content: start; gap: 13px; }
+    .map-placeholder { display: grid; min-height: 177px; place-items: center; overflow: hidden; border-radius: 17px; color: var(--green); background: radial-gradient(ellipse at 42% 52%, #d7eadb 0 3%, transparent 3.5%), linear-gradient(30deg, transparent 47%, #fff 47% 50%, transparent 50%), linear-gradient(120deg, #eaf3e9 0 35%, #dcebdc 35% 57%, #edf5ed 57%); }
+    .map-placeholder .icon { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgb(23 53 47 / 15%)); }
+    .message-list { display: grid; gap: 11px; }
+    .conversation { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 17px; background: white; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
+    .conversation:hover { border-color: #b3cdb9; background: #fcfefc; }
+    .conversation-main { min-width: 0; flex: 1; }
+    .conversation-head { display: flex; justify-content: space-between; gap: 10px; }
+    .conversation-head strong { font-size: 12px; }
+    .conversation-time, .conversation-preview { color: var(--muted); font-size: 10px; }
+    .conversation-preview { overflow: hidden; margin-top: 6px; text-overflow: ellipsis; white-space: nowrap; }
+    .conversation-chevron { color: #83928a; }
+    .chat-shell { display: grid; min-height: 455px; grid-template-rows: auto 1fr auto; overflow: hidden; padding: 0; }
+    .chat-head { display: flex; align-items: center; gap: 10px; padding: 14px 17px; border-bottom: 1px solid var(--line); }
+    .chat-head .button { margin-left: auto; }
+    .chat-messages { display: flex; flex-direction: column; align-items: flex-start; gap: 13px; padding: 18px; }
+    .chat-day { align-self: center; padding: 6px 10px; border-radius: 999px; color: var(--muted); background: #f2f5f2; font-size: 10px; }
+    .bubble { max-width: min(82%, 420px); padding: 11px 13px; border-radius: 15px 15px 15px 4px; color: var(--ink-soft); background: #f0f5f0; font-size: 12px; line-height: 1.55; }
+    .bubble.mine { align-self: flex-end; border-radius: 15px 15px 4px 15px; color: #fff; background: var(--green); }
+    .bubble small { display: block; margin-top: 5px; color: #718179; font-size: 9px; }
+    .bubble.mine small { color: #d9eae0; text-align: right; }
+    .chat-compose { display: flex; gap: 9px; padding: 13px; border-top: 1px solid var(--line); }
+    .chat-compose input { min-width: 0; flex: 1; min-height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 14px; background: #f9fbf9; }
+    .profile-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); gap: 15px; }
+    .profile-intro { display: flex; align-items: center; gap: 13px; margin-bottom: 20px; }
+    .profile-intro p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+    .profile-form { display: grid; gap: 15px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat { padding: 15px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+    .stat strong { display: block; font-size: 21px; letter-spacing: -.6px; }
+    .stat span { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .assistant-hero { position: relative; overflow: hidden; padding: 25px; border-radius: 23px; color: white; background: linear-gradient(120deg, #1a5944, #2d7657); }
+    .assistant-hero .eyebrow { color: #c9e6d0; }
+    .assistant-hero p { max-width: 470px; margin: 9px 0 0; color: #e0eee4; font-size: 13px; line-height: 1.55; }
+    .assistant-hero .hero-spark { position: absolute; top: 24px; right: 26px; width: 40px; height: 40px; color: #d6ecd9; }
+    .prompt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 15px 0; }
+    .prompt { min-height: 58px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink-soft); background: white; text-align: left; font-size: 11px; line-height: 1.45; }
+    .prompt .icon { display: block; width: 16px; height: 16px; margin-bottom: 6px; color: var(--green); }
+    .assistant-compose { display: flex; align-items: center; gap: 9px; padding: 7px; border: 1px solid var(--line); border-radius: 15px; background: white; }
+    .assistant-compose input { min-width: 0; min-height: 40px; flex: 1; padding: 0 8px; border: 0; outline: 0; background: transparent; font-size: 12px; }
+    .faq-list { display: grid; gap: 9px; margin-top: 13px; }
+    .faq-item { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; }
+    .faq-item summary { display: flex; min-height: 50px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; font-size: 12px; font-weight: 720; cursor: pointer; list-style: none; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after { color: var(--green); content: "+"; font-size: 20px; font-weight: 400; }
+    .faq-item[open] summary::after { content: "−"; }
+    .faq-item p { margin: 0; padding: 0 14px 14px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .welcome-screen { display: none; min-height: calc(100dvh - 148px); place-items: center; }
+    .welcome-screen.active { display: grid; }
+    .welcome-card { display: grid; width: min(730px, 100%); grid-template-columns: minmax(0, 1fr) minmax(190px, .65fr); overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: var(--shadow); }
+    .welcome-copy { padding: clamp(24px, 5vw, 42px); }
+    .welcome-copy h1 { max-width: 440px; font-size: clamp(30px, 5vw, 44px); }
+    .welcome-copy > p:not(.eyebrow) { margin: 14px 0 20px; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .welcome-copy .field { margin: 20px 0 13px; }
+    .welcome-copy .button { width: 100%; }
+    .welcome-art { display: grid; min-height: 320px; place-items: center; color: var(--green); background: #e8f3e9; }
+    .welcome-art-inner { display: grid; width: 160px; height: 160px; place-items: center; border: 1px solid #c6ddca; border-radius: 50%; background: rgb(255 255 255 / 48%); }
+    .welcome-art-inner .icon { width: 82px; height: 82px; stroke-width: 1.2; }
+    .welcome-caption { max-width: 160px; margin-top: -35px; color: var(--ink-soft); font-size: 11px; font-weight: 700; text-align: center; }
+    .mobile-nav { display: none; }
+    .toast { position: fixed; z-index: 20; right: 18px; bottom: 22px; width: min(390px, calc(100vw - 36px)); padding: 14px 16px; border: 1px solid #c8dfcf; border-radius: 15px; color: var(--green-dark); background: white; box-shadow: var(--shadow); font-size: 12px; line-height: 1.5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    @media (max-width: 900px) {
+      .topbar { padding-right: 22px; padding-left: 22px; }
+      .layout { grid-template-columns: 70px minmax(0, 1fr); padding: 0 18px; }
+      .sidebar { padding: 24px 8px 24px 0; }
+      .nav-label, .nav-button span, .side-help { display: none; }
+      .nav-button { justify-content: center; padding: 0; }
+      .nav-button .icon { width: 21px; height: 21px; }
+      .main { padding-left: 18px; }
+      .ride-list { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .topbar { height: 62px; padding: 0 16px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand-name { font-size: 16px; }
+      .layout { display: block; min-height: calc(100dvh - 62px); padding: 0; }
+      .sidebar { display: none; }
+      .main { padding: 23px 16px calc(96px + env(safe-area-inset-bottom)); }
+      .page-heading { margin-bottom: 18px; }
+      .page-heading .preview-note { max-width: 120px; white-space: normal; line-height: 1.3; }
+      .hero { min-height: 210px; grid-template-columns: minmax(0, 1fr) 95px; gap: 4px; padding: 23px 19px; border-radius: 22px; }
+      .hero h1 { font-size: 27px; }
+      .hero p { max-width: 310px; font-size: 12px; }
+      .hero-art { min-height: 108px; }
+      .art-circle { width: 106px; height: 106px; }
+      .art-circle::before { inset: 12px; }
+      .art-circle::after { inset: 24px; }
+      .art-car { width: 58px; height: 58px; border-radius: 19px; }
+      .art-car .icon { width: 35px; height: 35px; }
+      .hero-actions .button { min-height: 42px; padding: 0 11px; font-size: 11px; }
+      .search-row { grid-template-columns: 1fr; }
+      .search-row .button { justify-self: start; }
+      .ride-list { gap: 10px; }
+      .ride-card { min-height: 174px; grid-template-columns: minmax(0, 1fr) minmax(86px, 29%); gap: 4px; padding: 15px 13px; border-radius: 20px; }
+      .ride-card-main { gap: 11px; }
+      .ride-profile { max-width: calc(100% - 28px); gap: 8px; }
+      .ride-profile .avatar { width: 40px; height: 40px; }
+      .ride-driver-copy .driver-name { font-size: 13px; }
+      .vehicle-note { font-size: 10px; }
+      .ride-card .ride-route { gap: 7px; }
+      .ride-route-row { grid-template-columns: 19px minmax(0, 1fr); gap: 6px; }
+      .ride-route-row .icon { width: 18px; height: 18px; }
+      .ride-card .route-place { font-size: 14px; }
+      .ride-vehicle-art { height: 130px; }
+      .ride-meta { gap: 10px; font-size: 11px; }
+      .meta-item { gap: 4px; }
+      .meta-item .icon { width: 16px; height: 16px; }
+      .ride-open { top: 12px; right: 12px; width: 36px; height: 36px; }
+      .form-layout, .detail-grid, .profile-grid { grid-template-columns: 1fr; }
+      .form-aside { order: -1; }
+      .form-aside .aside-art { display: none; }
+      .form-aside .bullet-list { display: none; }
+      .card { padding: 17px; border-radius: 19px; }
+      .detail-side { grid-row: 1; }
+      .map-placeholder { min-height: 112px; }
+      .welcome-screen { min-height: calc(100dvh - 158px); }
+      .welcome-card { grid-template-columns: 1fr; }
+      .welcome-art { min-height: 130px; grid-row: 1; }
+      .welcome-art-inner { width: 95px; height: 95px; }
+      .welcome-art-inner .icon { width: 48px; height: 48px; }
+      .welcome-caption { display: none; }
+      .welcome-copy { padding: 23px; }
+      .welcome-copy h1 { font-size: 32px; }
+      .mobile-nav {
+        position: fixed;
+        z-index: 10;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        display: grid;
+        min-height: calc(68px + env(safe-area-inset-bottom));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+        background: rgb(255 255 255 / 96%);
+        backdrop-filter: blur(14px);
+      }
+      .mobile-nav .nav-button { display: flex; min-height: 50px; flex-direction: column; justify-content: center; gap: 3px; border-radius: 13px; color: var(--muted); font-size: 9px; }
+      .mobile-nav .nav-button span { display: block; }
+      .mobile-nav .nav-button[aria-current="page"] { color: var(--green-dark); background: transparent; }
+      .mobile-nav .nav-button .icon { width: 20px; height: 20px; }
+      .toast { bottom: calc(82px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 390px) {
+      .main { padding-right: 13px; padding-left: 13px; }
+      .hero { grid-template-columns: minmax(0, 1fr) 70px; padding: 19px 15px; }
+      .hero-art { min-width: 60px; }
+      .art-circle { width: 84px; height: 84px; }
+      .art-circle::before { inset: 9px; }
+      .art-circle::after { inset: 20px; }
+      .art-car { width: 48px; height: 48px; }
+      .hero-actions { gap: 6px; }
+      .hero-actions .button { padding: 0 9px; }
+      .ride-card { grid-template-columns: minmax(0, 1fr) 25%; }
+      .ride-meta { gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" class="sr-only" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M3 13.5h2l1.5-5h11l1.5 5h2v4h-2v2h-2v-2H8v2H6v-2H4v-4h10"/><path d="M8 11h8M7 15.5h.01M17 15.5h.01"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="m5 11 1.5-5h11L19 11M3 11h18l1 3v5h-3v-2H5v2H2v-5l1-3Z"/><path d="M5 14h.01M19 14h.01M7 11h10"/></symbol>
+    <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6h2l2 3M5.5 17.5 10 9h4l4.5 8.5M10 9l-2-3H5M10 9l4 4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-seat" viewBox="0 0 24 24"><path d="M7 4h3v7h7a3 3 0 0 1 3 3v2H8a4 4 0 0 1-4-4V8a4 4 0 0 1 3-4ZM8 16v4M18 16v4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6M9 12h11"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3ZM19 14l1.1 2.9L23 18l-2.9 1.1L19 22l-1.1-2.9L15 18l2.9-1.1L19 14Z"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4c-9 0-15 4-15 11a5 5 0 0 0 5 5c7 0 11-6 10-16Z"/><path d="M5 20c3-5 7-8 12-10"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="11" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" data-screen-link="rides" aria-label="HopIn UM home">
+        <span class="brand-mark"><img src="assets/HopIn.webp" alt="" width="210" height="170"></span>
+        <span class="brand-name">hopin<span>um</span></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> UI preview</span>
+        <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
+        <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Main navigation">
+        <div>
+          <p class="nav-label">Workspace</p>
+          <nav class="side-nav">
+            <button class="nav-button" type="button" data-screen-link="rides" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Find a ride</span></button>
+            <button class="nav-button" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Offer a ride</span></button>
+            <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Messages</span></button>
+            <button class="nav-button" type="button" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>My profile</span></button>
+          </nav>
+        </div>
+        <div class="side-help">
+          <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>
+          <h3 style="margin-top:11px">A little help?</h3>
+          <p>Ask HopIn to help you think through your commute.</p>
+          <button type="button" data-screen-link="assistant">Meet the assistant <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="screen welcome-screen" id="screen-welcome" aria-labelledby="welcome-title">
+          <div class="welcome-card">
+            <div class="welcome-copy">
+              <p class="eyebrow">A campus ride-share community</p>
+              <h1 id="welcome-title">Your way there, together.</h1>
+              <p>Find a campus carpool, share an open seat, and make the trip a little more connected. HopIn is designed for the UM community.</p>
+              <div class="field">
+                <label for="welcome-name">What should we call you?</label>
+                <input id="welcome-name" name="name" autocomplete="given-name" maxlength="32" placeholder="Your first name">
+                <p class="field-hint">Only used to personalize this preview. Nothing is sent or saved.</p>
+              </div>
+              <button class="button button-primary" type="button" data-action="start">
+                Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+              </button>
+            </div>
+            <div class="welcome-art" aria-hidden="true">
+              <div style="display:grid;justify-items:center;gap:12px">
+                <div class="welcome-art-inner"><svg class="icon"><use href="#i-mark"/></svg></div>
+                <p class="welcome-caption">Closer destinations. Shared journeys.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen active" id="screen-rides" aria-labelledby="rides-title">
+          <div class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow">Better trips start together</p>
+              <h1 id="rides-title">Find your next campus ride.</h1>
+              <p>Browse shared trips or offer a seat to someone heading your way.</p>
+              <div class="hero-actions">
+                <button class="button button-light" type="button" data-action="focus-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Find a ride</button>
+                <button class="button button-quiet" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Offer a seat</button>
+              </div>
+            </div>
+            <div class="hero-art" aria-hidden="true"><div class="art-circle"></div><div class="art-car"><svg class="icon"><use href="#i-mark"/></svg></div></div>
+          </div>
+
+          <div class="section-heading">
+            <div><h2>Rides around campus</h2><p>Example listings to preview the ride cards.</p></div>
+            <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Preview data</span>
+          </div>
+          <div class="search-row">
+            <label class="search-box">
+              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+              <span class="sr-only">Search rides by location</span>
+              <input id="ride-search" type="search" placeholder="Where are you heading?" autocomplete="off">
+            </label>
+            <button class="button button-outline" type="button" data-action="clear-search"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg> Clear</button>
+          </div>
+          <div class="filters" role="group" aria-label="Filter rides by vehicle">
+            <button class="filter-chip" type="button" data-filter="all" aria-pressed="true">All rides</button>
+            <button class="filter-chip" type="button" data-filter="car" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> Car</button>
+            <button class="filter-chip" type="button" data-filter="motorcycle" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-bike"/></svg> Motorcycle</button>
+          </div>
+          <div class="ride-list" id="ride-list" aria-live="polite"></div>
+          <div class="tip-card">
+            <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
+            <div><h3>Plan a ride with care</h3><p>Check the route and details with your driver before travelling. Ride requests and bookings are not enabled in this UI preview.</p></div>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-post" aria-labelledby="post-title">
+          <div class="page-heading">
+            <div><p class="eyebrow">Share the way</p><h1 id="post-title">Offer a ride</h1><p class="subheading">Let fellow students know where you’re headed and how many seats are available.</p></div>
+          </div>
+          <div class="form-layout">
+            <form class="card form-card" id="ride-form">
+              <div>
+                <span class="field-label">Choose your vehicle</span>
+                <div class="choice-row" style="margin-top:9px">
+                  <label class="choice"><input type="radio" name="vehicle" value="car" checked><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> Car</label>
+                  <label class="choice"><input type="radio" name="vehicle" value="motorcycle"><svg class="icon" aria-hidden="true"><use href="#i-bike"/></svg> Motorcycle</label>
+                </div>
+              </div>
+              <div class="field-grid">
+                <div class="field"><label for="pickup">Pickup point</label><input id="pickup" name="pickup" placeholder="e.g. UM Central" autocomplete="off" required></div>
+                <div class="field"><label for="destination">Destination</label><input id="destination" name="destination" placeholder="e.g. KL Sentral" autocomplete="off" required></div>
+                <div class="field"><label for="ride-date">Date</label><input id="ride-date" name="date" type="date" required></div>
+                <div class="field"><label for="ride-time">Pickup time</label><input id="ride-time" name="time" type="time" required></div>
+                <div class="field" id="seats-field"><label for="seats">Available seats</label><select id="seats" name="seats"><option value="1">1 seat</option><option value="2">2 seats</option><option value="3">3 seats</option><option value="4">4 seats</option></select></div>
+                <div class="field"><label for="cost">Estimated contribution (RM)</label><input id="cost" name="cost" type="number" inputmode="decimal" min="0" step="0.50" placeholder="Optional"></div>
+                <div class="field full" id="luggage-field">
+                  <label class="check-row"><input id="luggage" name="luggage" type="checkbox"><span>There’s room for luggage</span></label>
+                  <p class="field-hint">Motorcycle rides are limited to one passenger and do not support luggage.</p>
+                </div>
+                <div class="field full"><label for="ride-note">Note for passengers <span style="color:var(--muted);font-weight:500">(optional)</span></label><textarea id="ride-note" name="note" maxlength="220" placeholder="Add a pickup detail or anything passengers should know."></textarea></div>
+              </div>
+              <div class="notice" role="note"><strong>Preview only:</strong> ride details aren’t submitted or saved. Publishing will be connected to the Java backend in a later step.</div>
+              <button class="button button-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Review ride details</button>
+              <p class="field-hint" id="ride-form-status" role="status" aria-live="polite"></p>
+            </form>
+            <aside class="form-aside">
+              <div class="card">
+                <div class="aside-art"><svg class="icon" aria-hidden="true"><use href="#i-mark"/></svg></div>
+                <h3 style="margin-top:15px">Make the ride clear</h3>
+                <ul class="bullet-list">
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span>Choose an easy-to-find pickup spot.</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Set a pickup time you can stick to.</span></li>
+                  <li><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg><span>Match the seat count to your vehicle.</span></li>
+                </ul>
+              </div>
+              <div class="notice">Motorcycle rides are shown with one passenger seat and no luggage option.</div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-detail" aria-labelledby="detail-title">
+          <button class="back-link" type="button" data-action="back-to-rides"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Back to rides</button>
+          <div class="page-heading">
+            <div><p class="eyebrow">Ride details</p><h1 id="detail-title">Campus ride</h1><p class="subheading" id="detail-date">Example ride listing</p></div>
+            <span class="tag preview">Example ride</span>
+          </div>
+          <div class="detail-grid">
+            <article class="card">
+              <div class="ride-top"><span class="tag" id="detail-vehicle"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg> Car</span><span class="tag muted" id="detail-seats">2 seats</span></div>
+              <div class="detail-route">
+                <div class="route-line" aria-hidden="true"><span class="route-dot"></span><span class="route-dot end"></span></div>
+                <div><div class="route-stop"><p class="route-label">Pickup</p><p class="route-place" id="detail-pickup"></p></div><div class="route-stop"><p class="route-label">Destination</p><p class="route-place" id="detail-destination"></p></div></div>
+              </div>
+              <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · Example profile</span></div></div>
+              <div class="detail-facts">
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup time</span><strong id="detail-time"></strong></div></div>
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg></span><div><span>Open seats</span><strong id="detail-seat-count"></strong></div></div>
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span><div><span>Luggage</span><strong id="detail-luggage"></strong></div></div>
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span><div><span>Contribution</span><strong id="detail-cost"></strong></div></div>
+              </div>
+            </article>
+            <aside class="detail-side">
+              <div class="map-placeholder" aria-label="Illustrative map preview, not a navigation map" role="img"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></div>
+              <div class="notice">This is illustrative preview data. Seat requests, driver contact, and live navigation are not connected.</div>
+              <button class="button button-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg> Request a seat</button>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-messages" aria-labelledby="messages-title">
+          <div class="page-heading"><div><p class="eyebrow">Keep in touch</p><h1 id="messages-title">Messages</h1><p class="subheading">Your ride conversations will appear here.</p></div></div>
+          <div class="section-heading" style="margin-top:0"><div><h2>Recent conversations</h2><p>Example messages for the interface preview.</p></div></div>
+          <div class="message-list">
+            <button class="conversation" type="button" data-action="open-chat" data-person="Nadia">
+              <span class="avatar amber">NA</span><span class="conversation-main"><span class="conversation-head"><strong>Nadia A.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Hi, is the pickup point near the main entrance?</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </button>
+            <button class="conversation" type="button" data-action="open-chat" data-person="Amir">
+              <span class="avatar blue">AM</span><span class="conversation-main"><span class="conversation-head"><strong>Amir M.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Thanks for sharing the ride details.</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
+            </button>
+          </div>
+          <div class="tip-card"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h3>Messaging is not connected</h3><p>These are sample conversations only. Messages won’t be sent or stored in this UI preview.</p></div></div>
+        </section>
+
+        <section class="screen" id="screen-chat" aria-labelledby="chat-title">
+          <button class="back-link" type="button" data-action="back-to-messages"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> All messages</button>
+          <div class="page-heading"><div><p class="eyebrow">Example conversation</p><h1 id="chat-title">Chat</h1></div></div>
+          <div class="card chat-shell">
+            <div class="chat-head"><span class="avatar amber" id="chat-avatar">NA</span><div><strong id="chat-person">Nadia A.</strong><div class="driver-note">Sample conversation</div></div><button class="icon-button" type="button" aria-label="Open profile" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
+            <div class="chat-messages" aria-label="Example messages">
+              <span class="chat-day">Example chat</span>
+              <div class="bubble" id="chat-incoming">Hi, is the pickup point near the main entrance?<small>Example message</small></div>
+              <div class="bubble mine">Yes, the example pickup is UM Central.<small>Example message</small></div>
+              <div class="bubble">Thanks for clarifying. I’ll look for the ride details.<small>Example message</small></div>
+            </div>
+            <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" placeholder="Messaging is not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+          </div>
+          <p class="field-hint" style="margin-top:10px">Chat is a visual example. Messages are not sent or saved.</p>
+        </section>
+
+        <section class="screen" id="screen-profile" aria-labelledby="profile-title">
+          <div class="page-heading"><div><p class="eyebrow">Your HopIn space</p><h1 id="profile-title">Your profile</h1><p class="subheading">A little context helps campus riders recognize you.</p></div><span class="preview-note">Preview only</span></div>
+          <div class="profile-grid">
+            <form class="card profile-form" id="profile-form">
+              <div class="profile-intro"><span class="avatar large" data-avatar>UM</span><div><h2 data-display-name>UM student</h2><p>University of Malaya community</p></div></div>
+              <div class="field-grid">
+                <div class="field"><label for="profile-name">Display name</label><input id="profile-name" name="name" autocomplete="name" placeholder="Your name"></div>
+                <div class="field"><label for="profile-faculty">Faculty / community</label><input id="profile-faculty" name="faculty" placeholder="Optional"></div>
+                <div class="field full"><label for="profile-bio">About you</label><textarea id="profile-bio" name="bio" maxlength="180" placeholder="Add a short introduction (optional)."></textarea></div>
+              </div>
+              <label class="check-row"><input id="profile-notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
+              <div class="notice">Profile changes are only shown in this preview. They are not saved.</div>
+              <button class="button button-outline" type="submit">Preview profile</button>
+              <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
+            </form>
+            <aside>
+              <div class="stat-grid">
+                <div class="stat"><strong>—</strong><span>Rides shared<br>Data not connected</span></div>
+                <div class="stat"><strong>—</strong><span>Trips joined<br>Data not connected</span></div>
+              </div>
+              <div class="card" style="margin-top:12px"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><h3 style="margin-top:12px">Ride with respect</h3><p class="field-hint" style="margin-top:7px">Be clear about your plans, agree on pickup details, and treat every passenger with care.</p></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="screen" id="screen-assistant" aria-labelledby="assistant-title">
+          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Explore common commute questions and ride search ideas.</p></div></div>
+          <div class="assistant-hero">
+            <svg class="icon hero-spark" aria-hidden="true"><use href="#i-spark"/></svg>
+            <p class="eyebrow">HopIn assistant</p>
+            <h2>What can I help you figure out?</h2>
+            <p>Try a sample question below. Answers and AI search are not connected in this preview.</p>
+          </div>
+          <div class="section-heading"><div><h2>Try asking</h2><p>Example prompts from the commute assistant.</p></div></div>
+          <div class="prompt-grid">
+            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Help me think about finding a ride to campus</div>
+            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</div>
+            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</div>
+            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</div>
+          </div>
+          <form class="assistant-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" placeholder="Assistant responses are not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+          <div class="section-heading"><div><h2>Quick commute notes</h2><p>General reminders, not live travel advice.</p></div></div>
+          <div class="faq-list">
+            <details class="faq-item"><summary>What should I confirm before joining a ride?</summary><p>Confirm the pickup point, time, destination, seat availability, and any contribution directly with the driver before making plans.</p></details>
+            <details class="faq-item"><summary>What makes a useful ride post?</summary><p>Include a clear pickup point, destination, departure time, vehicle type, available seats, and any luggage limitations.</p></details>
+            <details class="faq-item"><summary>Can I book a seat from this preview?</summary><p>No. This is a front-end interface preview. Ride requests, chat, and booking will need a connected backend.</p></details>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Main navigation">
+      <button class="nav-button" type="button" data-screen-link="rides" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Rides</span></button>
+      <button class="nav-button" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Offer</span></button>
+      <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Messages</span></button>
+      <button class="nav-button" type="button" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profile</span></button>
+    </nav>
+    <div id="toast-region" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script>
+    (() => {
+      const rides = [
+        { id: 1, vehicle: "car", pickup: "Kolej Kediaman 8", destination: "Faculty of Computer Science", date: "Today · Example listing", time: "8:30 AM", seats: 3, driver: "Aiman Hakim", initials: "AH", vehicleInfo: "Perodua Myvi · VBM 6821", cost: "RM 8", replies: 2, luggage: "Room available" },
+        { id: 2, vehicle: "motorcycle", pickup: "Kolej Kediaman", destination: "Bangsar LRT", date: "Tomorrow · Example listing", time: "8:15 AM", seats: 1, driver: "UM community member", initials: "UM", vehicleInfo: "Motorcycle · example listing", cost: "Ask driver", replies: 1, luggage: "Not available" },
+        { id: 3, vehicle: "car", pickup: "UM Central", destination: "Mid Valley", date: "Friday · Example listing", time: "6:00 PM", seats: 3, driver: "UM community member", initials: "UM", vehicleInfo: "Car · example listing", cost: "RM 6", replies: 2, luggage: "Room available" },
+        { id: 4, vehicle: "car", pickup: "Kolej Kediaman", destination: "KL Sentral", date: "Saturday · Example listing", time: "10:00 AM", seats: 1, driver: "UM community member", initials: "UM", vehicleInfo: "Car · example listing", cost: "RM 9", replies: 0, luggage: "Ask driver" }
+      ];
+      const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
+      let activeFilter = "all";
+      let selectedRide = rides[0];
+      let previousScreen = "rides";
+      let displayName = "";
+      let toastTimer;
+
+      const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      const rideList = document.getElementById("ride-list");
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+      }
+
+      function renderRides() {
+        const query = document.getElementById("ride-search").value.trim().toLowerCase();
+        const visible = rides.filter((ride) => {
+          const matchesVehicle = activeFilter === "all" || ride.vehicle === activeFilter;
+          const matchesQuery = !query || `${ride.pickup} ${ride.destination} ${ride.vehicle}`.toLowerCase().includes(query);
+          return matchesVehicle && matchesQuery;
+        });
+        if (!visible.length) {
+          rideList.innerHTML = '<div class="empty-state"><strong>No example rides match that search.</strong><p>Try another location or clear your filters.</p></div>';
+          return;
+        }
+        rideList.innerHTML = visible.map((ride) => `
+          <article class="ride-card">
+            <div class="ride-card-main">
+              <div class="ride-profile">
+                <span class="avatar">${escapeHtml(ride.initials)}</span>
+                <div class="ride-driver-copy">
+                  <p class="driver-name">${escapeHtml(ride.driver)}</p>
+                  <p class="vehicle-note">${escapeHtml(ride.vehicleInfo)}</p>
+                </div>
+              </div>
+              <div class="ride-route">
+                <div class="ride-route-row">${icon("pin")}<span class="route-place"><span class="sr-only">Pickup: </span>${escapeHtml(ride.pickup)}</span></div>
+                <div class="ride-route-row">${icon("arrow")}<span class="route-place"><span class="sr-only">Destination: </span>${escapeHtml(ride.destination)}</span></div>
+              </div>
+              <div class="ride-meta">
+                <span class="meta-item">${icon("clock")}${escapeHtml(ride.time)}</span>
+                <span class="meta-item">${icon("seat")}${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}</span>
+                <span class="meta-item">${icon("message")}${ride.replies} ${ride.replies === 1 ? "reply" : "replies"}</span>
+              </div>
+            </div>
+            <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
+            <button class="ride-open" type="button" data-action="open-ride" data-ride-id="${ride.id}" aria-label="View example ride from ${escapeHtml(ride.pickup)} to ${escapeHtml(ride.destination)}">${icon("arrow")}</button>
+          </article>`).join("");
+      }
+
+      function setScreen(name, push = true) {
+        if (!screenNames.includes(name)) return;
+        document.querySelectorAll(".screen").forEach((screen) => {
+          const active = screen.id === `screen-${name}`;
+          screen.classList.toggle("active", active);
+          screen.setAttribute("aria-hidden", String(!active));
+        });
+        document.querySelectorAll("[data-screen-link]").forEach((button) => {
+          const selected = button.dataset.screenLink === name;
+          if (selected) button.setAttribute("aria-current", "page");
+          else button.removeAttribute("aria-current");
+        });
+        if (push && history.state?.screen !== name) history.pushState({ screen: name }, "", `#${name}`);
+        if (name === "detail") fillDetail();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function fillDetail() {
+        const ride = selectedRide;
+        document.getElementById("detail-title").textContent = `${ride.pickup} to ${ride.destination}`;
+        document.getElementById("detail-date").textContent = ride.date;
+        document.getElementById("detail-vehicle").innerHTML = `${icon(ride.vehicle === "car" ? "car" : "bike")}${ride.vehicle === "car" ? "Car" : "Motorcycle"}`;
+        document.getElementById("detail-seats").textContent = `${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}`;
+        document.getElementById("detail-pickup").textContent = ride.pickup;
+        document.getElementById("detail-destination").textContent = ride.destination;
+        document.getElementById("detail-driver-name").textContent = ride.driver;
+        document.getElementById("detail-avatar").textContent = ride.initials;
+        document.getElementById("detail-time").textContent = ride.time;
+        document.getElementById("detail-seat-count").textContent = String(ride.seats);
+        document.getElementById("detail-luggage").textContent = ride.luggage;
+        document.getElementById("detail-cost").textContent = ride.cost;
+      }
+
+      function showToast(message) {
+        const region = document.getElementById("toast-region");
+        region.innerHTML = `<div class="toast" role="status">${escapeHtml(message)}</div>`;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => { region.innerHTML = ""; }, 3600);
+      }
+
+      function updateName(value) {
+        displayName = value.trim().slice(0, 32);
+        const shortName = displayName || "UM";
+        document.querySelectorAll("[data-avatar]").forEach((element) => { element.textContent = displayName ? displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "UM"; });
+        document.querySelectorAll("[data-display-name]").forEach((element) => { element.textContent = displayName || "UM student"; });
+        document.getElementById("profile-name").value = displayName;
+        document.getElementById("profile-title").textContent = displayName ? `${shortName}'s profile` : "Your profile";
+      }
+
+      document.addEventListener("click", (event) => {
+        const control = event.target.closest("button, a[data-screen-link]");
+        if (!control) return;
+        if (control.dataset.screenLink) {
+          if (control.dataset.screenLink === "detail" || control.dataset.screenLink === "chat") previousScreen = "rides";
+          setScreen(control.dataset.screenLink);
+          return;
+        }
+        const action = control.dataset.action;
+        if (action === "start") {
+          updateName(document.getElementById("welcome-name").value);
+          setScreen("rides");
+        } else if (action === "focus-search") {
+          document.getElementById("ride-search").focus();
+          document.getElementById("ride-search").scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (action === "clear-search") {
+          document.getElementById("ride-search").value = "";
+          activeFilter = "all";
+          document.querySelectorAll("[data-filter]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.filter === "all")));
+          renderRides();
+        } else if (action === "open-ride") {
+          selectedRide = rides.find((ride) => ride.id === Number(control.dataset.rideId)) || rides[0];
+          previousScreen = "rides";
+          setScreen("detail");
+        } else if (action === "back-to-rides") {
+          setScreen(previousScreen);
+        } else if (action === "back-to-messages") {
+          setScreen("messages");
+        } else if (action === "open-chat") {
+          const person = control.dataset.person;
+          document.getElementById("chat-person").textContent = `${person} ${person === "Nadia" ? "A." : "M."}`;
+          document.getElementById("chat-avatar").textContent = person === "Nadia" ? "NA" : "AM";
+          document.getElementById("chat-incoming").innerHTML = `${person === "Nadia" ? "Hi, is the pickup point near the main entrance?" : "Thanks for sharing the ride details."}<small>Example message</small>`;
+          previousScreen = "messages";
+          setScreen("chat");
+        }
+      });
+
+      document.querySelectorAll("[data-filter]").forEach((chip) => chip.addEventListener("click", () => {
+        activeFilter = chip.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((item) => item.setAttribute("aria-pressed", String(item === chip)));
+        renderRides();
+      }));
+      document.getElementById("ride-search").addEventListener("input", renderRides);
+      document.querySelectorAll('input[name="vehicle"]').forEach((radio) => radio.addEventListener("change", () => {
+        const motorcycle = radio.value === "motorcycle" && radio.checked;
+        if (!motorcycle) return;
+        document.getElementById("seats").value = "1";
+        document.getElementById("seats").disabled = true;
+        document.getElementById("luggage").checked = false;
+        document.getElementById("luggage").disabled = true;
+      }));
+      document.querySelectorAll('input[name="vehicle"]').forEach((radio) => radio.addEventListener("change", () => {
+        if (radio.value === "car" && radio.checked) {
+          document.getElementById("seats").disabled = false;
+          document.getElementById("luggage").disabled = false;
+        }
+      }));
+      document.getElementById("ride-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+        document.getElementById("ride-form-status").textContent = "Details look ready in this preview. No ride was posted or saved.";
+      });
+      document.getElementById("profile-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        updateName(document.getElementById("profile-name").value);
+        document.getElementById("profile-status").textContent = "Your display name is updated for this page only; it is not saved.";
+      });
+      document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
+      document.getElementById("assistant-form").addEventListener("submit", (event) => event.preventDefault());
+      window.addEventListener("popstate", (event) => {
+        const requested = event.state?.screen || location.hash.slice(1) || "rides";
+        setScreen(screenNames.includes(requested) ? requested : "rides", false);
+      });
+      const initialScreen = location.hash.slice(1);
+      if (initialScreen && screenNames.includes(initialScreen)) setScreen(initialScreen, false);
+      else setScreen("welcome", false);
+      renderRides();
+    })();
+  </script>
+</body>
+</html>

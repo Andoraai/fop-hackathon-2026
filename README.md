@@ -16,3 +16,21 @@ Meanwhile, the compiled output files will be generated in the `bin` folder by de
 ## Dependency Management
 
 The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
+
+----------------------------------------------------------------
+
+# HopIn UM
+WIX1002 Fundamentals of Programming Hackathon Project by team Software Assassins.
+
+## Concept
+A campus travel planner that encourages students to cut down on single-occupancy car trips by offering empty carpool seats to other students. The app focuses on reducing the amount of greenhouse gas emissions and build a strong community within the university.
+
+## Features
+- Trip Posting: Drivers post their upcoming trips on the app for other users to join.
+- Public Chatroom: App users are able to message in a public chatroom to communicate or request for any trips.
+- Seat Booking & Cancellation: Passengers book an open seat, which adds their account into the ride's passenger list 
+and updates the seat counter.
+- Cost & Carbon Split Calculator: automatically splits estimated petrol/toll costs among riders and calculates exact CO2 saved
+per person compared to driving solo.
+- AI Feature: Creates a weekly analysis and generates a personalized weekly sustainability report. The AI Assistant can also be
+used to search for a ride through chat.
