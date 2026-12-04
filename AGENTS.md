@@ -29,6 +29,7 @@ class MotorcycleRide extends RidePost
 
 - Design your own custom exception classes for the invalid situations in your project, and throw and catch them correctly.
 - All data must be saved to text files and reloaded correctly when the program restarts.
+- Final result will be an APK file.
 
 
 ## Purpose

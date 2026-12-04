@@ -8,6 +8,7 @@
   <link rel="icon" type="image/webp" href="assets/HopIn.webp">
   <title>HopIn UM — Campus rides, together</title>
   <style>
+    /* Shared design tokens keep colors, spacing, and interaction states consistent. */
     :root {
       color-scheme: light;
       --ink: #17352f;
@@ -140,7 +141,7 @@
       display: grid;
       min-height: 220px;
       overflow: hidden;
-      grid-template-columns: minmax(0, 1.15fr) minmax(190px, .75fr);
+      grid-template-columns: minmax(0, 1fr);
       align-items: center;
       padding: 29px 31px;
       border-radius: 26px;
@@ -154,13 +155,6 @@
     .hero h1 { max-width: 390px; font-size: clamp(27px, 4vw, 38px); }
     .hero p { margin: 11px 0 19px; color: #e0eee4; font-size: 14px; line-height: 1.55; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 9px; }
-    .hero-art { position: relative; display: grid; min-height: 150px; place-items: center; }
-    .art-circle { position: absolute; width: 174px; height: 174px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 50%; }
-    .art-circle::before, .art-circle::after { position: absolute; border: 1px solid rgb(255 255 255 / 14%); border-radius: 50%; content: ""; }
-    .art-circle::before { inset: 18px; }
-    .art-circle::after { inset: 39px; }
-    .art-car { position: relative; z-index: 1; display: grid; width: 94px; height: 94px; place-items: center; border: 1px solid rgb(255 255 255 / 28%); border-radius: 28px; color: white; background: rgb(255 255 255 / 12%); transform: rotate(-7deg); }
-    .art-car .icon { width: 51px; height: 51px; stroke-width: 1.35; }
     .button {
       display: inline-flex;
       min-height: 46px;
@@ -266,15 +260,11 @@
     .choice:has(input:checked) { border-color: #86ad91; color: var(--green-dark); background: var(--mint); }
     .choice input { accent-color: var(--green); }
     .check-row { display: flex; align-items: flex-start; gap: 10px; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
+    #luggage-field .check-row { align-items: center; }
     .check-row input { width: 18px; height: 18px; flex: 0 0 auto; margin: 0; accent-color: var(--green); }
     .notice { padding: 12px 13px; border: 1px solid #eadfc8; border-radius: 13px; color: #6f562d; background: #fffaf0; font-size: 11px; line-height: 1.5; }
     .notice strong { color: #614719; }
     .form-aside { display: grid; gap: 13px; }
-    .aside-art { display: grid; min-height: 142px; place-items: center; border-radius: 18px; color: var(--green); background: var(--mint); }
-    .aside-art .icon { width: 62px; height: 62px; stroke-width: 1.3; }
-    .bullet-list { display: grid; gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
-    .bullet-list li { display: flex; gap: 9px; align-items: flex-start; color: var(--ink-soft); font-size: 12px; line-height: 1.45; }
-    .bullet-list .icon { width: 16px; height: 16px; color: var(--green); }
     .back-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; margin-bottom: 17px; border: 0; color: var(--green); background: transparent; font-size: 12px; font-weight: 740; cursor: pointer; }
     .back-link .icon { width: 17px; height: 17px; }
     .detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 15px; }
@@ -347,11 +337,11 @@
     .welcome-copy .button { width: 100%; }
     .welcome-art { display: grid; min-height: 320px; place-items: center; color: var(--green); background: #e8f3e9; }
     .welcome-art-inner { display: grid; width: 160px; height: 160px; place-items: center; border: 1px solid #c6ddca; border-radius: 50%; background: rgb(255 255 255 / 48%); }
-    .welcome-art-inner .icon { width: 82px; height: 82px; stroke-width: 1.2; }
+    .welcome-art-inner img { width: 120px; max-width: 78%; height: auto; object-fit: contain; }
     .welcome-caption { max-width: 160px; margin-top: -35px; color: var(--ink-soft); font-size: 11px; font-weight: 700; text-align: center; }
     .mobile-nav { display: none; }
-    .toast { position: fixed; z-index: 20; right: 18px; bottom: 22px; width: min(390px, calc(100vw - 36px)); padding: 14px 16px; border: 1px solid #c8dfcf; border-radius: 15px; color: var(--green-dark); background: white; box-shadow: var(--shadow); font-size: 12px; line-height: 1.5; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    /* Tablet and mobile rules adapt the same screens without a separate layout. */
     @media (max-width: 900px) {
       .topbar { padding-right: 22px; padding-left: 22px; }
       .layout { grid-template-columns: 70px minmax(0, 1fr); padding: 0 18px; }
@@ -371,15 +361,9 @@
       .main { padding: 23px 16px calc(96px + env(safe-area-inset-bottom)); }
       .page-heading { margin-bottom: 18px; }
       .page-heading .preview-note { max-width: 120px; white-space: normal; line-height: 1.3; }
-      .hero { min-height: 210px; grid-template-columns: minmax(0, 1fr) 95px; gap: 4px; padding: 23px 19px; border-radius: 22px; }
+      .hero { min-height: 210px; padding: 23px 19px; border-radius: 22px; }
       .hero h1 { font-size: 27px; }
       .hero p { max-width: 310px; font-size: 12px; }
-      .hero-art { min-height: 108px; }
-      .art-circle { width: 106px; height: 106px; }
-      .art-circle::before { inset: 12px; }
-      .art-circle::after { inset: 24px; }
-      .art-car { width: 58px; height: 58px; border-radius: 19px; }
-      .art-car .icon { width: 35px; height: 35px; }
       .hero-actions .button { min-height: 42px; padding: 0 11px; font-size: 11px; }
       .search-row { grid-template-columns: 1fr; }
       .search-row .button { justify-self: start; }
@@ -401,8 +385,6 @@
       .ride-open { top: 12px; right: 12px; width: 36px; height: 36px; }
       .form-layout, .detail-grid, .profile-grid { grid-template-columns: 1fr; }
       .form-aside { order: -1; }
-      .form-aside .aside-art { display: none; }
-      .form-aside .bullet-list { display: none; }
       .card { padding: 17px; border-radius: 19px; }
       .detail-side { grid-row: 1; }
       .map-placeholder { min-height: 112px; }
@@ -410,7 +392,6 @@
       .welcome-card { grid-template-columns: 1fr; }
       .welcome-art { min-height: 130px; grid-row: 1; }
       .welcome-art-inner { width: 95px; height: 95px; }
-      .welcome-art-inner .icon { width: 48px; height: 48px; }
       .welcome-caption { display: none; }
       .welcome-copy { padding: 23px; }
       .welcome-copy h1 { font-size: 32px; }
@@ -432,16 +413,10 @@
       .mobile-nav .nav-button span { display: block; }
       .mobile-nav .nav-button[aria-current="page"] { color: var(--green-dark); background: transparent; }
       .mobile-nav .nav-button .icon { width: 20px; height: 20px; }
-      .toast { bottom: calc(82px + env(safe-area-inset-bottom)); }
     }
     @media (max-width: 390px) {
       .main { padding-right: 13px; padding-left: 13px; }
-      .hero { grid-template-columns: minmax(0, 1fr) 70px; padding: 19px 15px; }
-      .hero-art { min-width: 60px; }
-      .art-circle { width: 84px; height: 84px; }
-      .art-circle::before { inset: 9px; }
-      .art-circle::after { inset: 20px; }
-      .art-car { width: 48px; height: 48px; }
+      .hero { padding: 19px 15px; }
       .hero-actions { gap: 6px; }
       .hero-actions .button { padding: 0 9px; }
       .ride-card { grid-template-columns: minmax(0, 1fr) 25%; }
@@ -453,8 +428,8 @@
   </style>
 </head>
 <body>
+  <!-- Reusable inline icons are referenced throughout the interface with <use>. -->
   <svg aria-hidden="true" class="sr-only" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M3 13.5h2l1.5-5h11l1.5 5h2v4h-2v2h-2v-2H8v2H6v-2H4v-4h10"/><path d="M8 11h8M7 15.5h.01M17 15.5h.01"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></symbol>
@@ -480,6 +455,7 @@
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></symbol>
   </svg>
 
+  <!-- Shared shell: header, navigation, and the active content screen. -->
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#" data-screen-link="rides" aria-label="HopIn UM home">
@@ -487,7 +463,7 @@
         <span class="brand-name">hopin<span>um</span></span>
       </a>
       <div class="topbar-actions">
-        <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> UI preview</span>
+        <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> Java bridge</span>
         <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
         <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
       </div>
@@ -512,25 +488,30 @@
         </div>
       </aside>
 
+      <!-- Each screen is shown by setScreen; named fields can be serialized for API requests. -->
       <main class="main">
+        <div class="notice" id="app-status" role="alert" hidden></div>
         <section class="screen welcome-screen" id="screen-welcome" aria-labelledby="welcome-title">
           <div class="welcome-card">
             <div class="welcome-copy">
               <p class="eyebrow">A campus ride-share community</p>
               <h1 id="welcome-title">Your way there, together.</h1>
               <p>Find a campus carpool, share an open seat, and make the trip a little more connected. HopIn is designed for the UM community.</p>
-              <div class="field">
-                <label for="welcome-name">What should we call you?</label>
-                <input id="welcome-name" name="name" autocomplete="given-name" maxlength="32" placeholder="Your first name">
-                <p class="field-hint">Only used to personalize this preview. Nothing is sent or saved.</p>
-              </div>
-              <button class="button button-primary" type="button" data-action="start">
-                Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
-              </button>
+              <form id="signup-form">
+                <div class="field">
+                  <label for="welcome-name">What should we call you?</label>
+                  <input id="welcome-name" name="name" autocomplete="given-name" maxlength="32" placeholder="Your first name" required>
+                  <p class="field-hint">Your name is saved in a local text file so you can skip sign up next time.</p>
+                </div>
+                <button class="button button-primary" type="submit">
+                  Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+                </button>
+                <p class="field-hint" id="signup-status" role="status" aria-live="polite"></p>
+              </form>
             </div>
             <div class="welcome-art" aria-hidden="true">
               <div style="display:grid;justify-items:center;gap:12px">
-                <div class="welcome-art-inner"><svg class="icon"><use href="#i-mark"/></svg></div>
+                <div class="welcome-art-inner"><img src="assets/HopIn.webp" alt=""></div>
                 <p class="welcome-caption">Closer destinations. Shared journeys.</p>
               </div>
             </div>
@@ -548,13 +529,13 @@
                 <button class="button button-quiet" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg> Offer a seat</button>
               </div>
             </div>
-            <div class="hero-art" aria-hidden="true"><div class="art-circle"></div><div class="art-car"><svg class="icon"><use href="#i-mark"/></svg></div></div>
           </div>
 
           <div class="section-heading">
-            <div><h2>Rides around campus</h2><p>Example listings to preview the ride cards.</p></div>
-            <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Preview data</span>
+            <div><h2>Rides around campus</h2><p>Available rides saved by the HopIn community.</p></div>
+            <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Local data</span>
           </div>
+          <p class="field-hint" id="rides-status" role="status" aria-live="polite"></p>
           <div class="search-row">
             <label class="search-box">
               <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
@@ -571,7 +552,7 @@
           <div class="ride-list" id="ride-list" aria-live="polite"></div>
           <div class="tip-card">
             <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
-            <div><h3>Plan a ride with care</h3><p>Check the route and details with your driver before travelling. Ride requests and bookings are not enabled in this UI preview.</p></div>
+            <div><h3>Plan a ride with care</h3><p>Check the route and details with your driver before travelling. Seat requests are not connected yet.</p></div>
           </div>
         </section>
 
@@ -594,27 +575,17 @@
                 <div class="field"><label for="ride-date">Date</label><input id="ride-date" name="date" type="date" required></div>
                 <div class="field"><label for="ride-time">Pickup time</label><input id="ride-time" name="time" type="time" required></div>
                 <div class="field" id="seats-field"><label for="seats">Available seats</label><select id="seats" name="seats"><option value="1">1 seat</option><option value="2">2 seats</option><option value="3">3 seats</option><option value="4">4 seats</option></select></div>
-                <div class="field"><label for="cost">Estimated contribution (RM)</label><input id="cost" name="cost" type="number" inputmode="decimal" min="0" step="0.50" placeholder="Optional"></div>
                 <div class="field full" id="luggage-field">
                   <label class="check-row"><input id="luggage" name="luggage" type="checkbox"><span>There’s room for luggage</span></label>
                   <p class="field-hint">Motorcycle rides are limited to one passenger and do not support luggage.</p>
                 </div>
                 <div class="field full"><label for="ride-note">Note for passengers <span style="color:var(--muted);font-weight:500">(optional)</span></label><textarea id="ride-note" name="note" maxlength="220" placeholder="Add a pickup detail or anything passengers should know."></textarea></div>
               </div>
-              <div class="notice" role="note"><strong>Preview only:</strong> ride details aren’t submitted or saved. Publishing will be connected to the Java backend in a later step.</div>
+              <div class="notice" role="note">Ride posts are saved to a local text file on this computer.</div>
               <button class="button button-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Review ride details</button>
               <p class="field-hint" id="ride-form-status" role="status" aria-live="polite"></p>
             </form>
             <aside class="form-aside">
-              <div class="card">
-                <div class="aside-art"><svg class="icon" aria-hidden="true"><use href="#i-mark"/></svg></div>
-                <h3 style="margin-top:15px">Make the ride clear</h3>
-                <ul class="bullet-list">
-                  <li><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg><span>Choose an easy-to-find pickup spot.</span></li>
-                  <li><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Set a pickup time you can stick to.</span></li>
-                  <li><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg><span>Match the seat count to your vehicle.</span></li>
-                </ul>
-              </div>
               <div class="notice">Motorcycle rides are shown with one passenger seat and no luggage option.</div>
             </aside>
           </div>
@@ -623,8 +594,8 @@
         <section class="screen" id="screen-detail" aria-labelledby="detail-title">
           <button class="back-link" type="button" data-action="back-to-rides"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Back to rides</button>
           <div class="page-heading">
-            <div><p class="eyebrow">Ride details</p><h1 id="detail-title">Campus ride</h1><p class="subheading" id="detail-date">Example ride listing</p></div>
-            <span class="tag preview">Example ride</span>
+            <div><p class="eyebrow">Ride details</p><h1 id="detail-title">Campus ride</h1><p class="subheading" id="detail-date"></p></div>
+            <span class="tag preview">Saved ride</span>
           </div>
           <div class="detail-grid">
             <article class="card">
@@ -633,12 +604,12 @@
                 <div class="route-line" aria-hidden="true"><span class="route-dot"></span><span class="route-dot end"></span></div>
                 <div><div class="route-stop"><p class="route-label">Pickup</p><p class="route-place" id="detail-pickup"></p></div><div class="route-stop"><p class="route-label">Destination</p><p class="route-place" id="detail-destination"></p></div></div>
               </div>
-              <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · Example profile</span></div></div>
+              <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · HopIn profile</span></div></div>
+              <div class="notice" id="detail-note" hidden></div>
               <div class="detail-facts">
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup time</span><strong id="detail-time"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg></span><div><span>Open seats</span><strong id="detail-seat-count"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span><div><span>Luggage</span><strong id="detail-luggage"></strong></div></div>
-                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg></span><div><span>Contribution</span><strong id="detail-cost"></strong></div></div>
               </div>
             </article>
             <aside class="detail-side">
@@ -680,18 +651,18 @@
         </section>
 
         <section class="screen" id="screen-profile" aria-labelledby="profile-title">
-          <div class="page-heading"><div><p class="eyebrow">Your HopIn space</p><h1 id="profile-title">Your profile</h1><p class="subheading">A little context helps campus riders recognize you.</p></div><span class="preview-note">Preview only</span></div>
+          <div class="page-heading"><div><p class="eyebrow">Your HopIn space</p><h1 id="profile-title">Your profile</h1><p class="subheading">A little context helps campus riders recognize you.</p></div><span class="preview-note">Saved locally</span></div>
           <div class="profile-grid">
             <form class="card profile-form" id="profile-form">
               <div class="profile-intro"><span class="avatar large" data-avatar>UM</span><div><h2 data-display-name>UM student</h2><p>University of Malaya community</p></div></div>
               <div class="field-grid">
-                <div class="field"><label for="profile-name">Display name</label><input id="profile-name" name="name" autocomplete="name" placeholder="Your name"></div>
+                <div class="field"><label for="profile-name">Display name</label><input id="profile-name" name="name" autocomplete="name" maxlength="32" placeholder="Your name" required></div>
                 <div class="field"><label for="profile-faculty">Faculty / community</label><input id="profile-faculty" name="faculty" placeholder="Optional"></div>
                 <div class="field full"><label for="profile-bio">About you</label><textarea id="profile-bio" name="bio" maxlength="180" placeholder="Add a short introduction (optional)."></textarea></div>
               </div>
-              <label class="check-row"><input id="profile-notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
-              <div class="notice">Profile changes are only shown in this preview. They are not saved.</div>
-              <button class="button button-outline" type="submit">Preview profile</button>
+              <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
+              <div class="notice">Your display name is saved locally in a text file.</div>
+              <button class="button button-outline" type="submit">Save profile</button>
               <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
             </form>
             <aside>
@@ -724,7 +695,7 @@
           <div class="faq-list">
             <details class="faq-item"><summary>What should I confirm before joining a ride?</summary><p>Confirm the pickup point, time, destination, seat availability, and any contribution directly with the driver before making plans.</p></details>
             <details class="faq-item"><summary>What makes a useful ride post?</summary><p>Include a clear pickup point, destination, departure time, vehicle type, available seats, and any luggage limitations.</p></details>
-            <details class="faq-item"><summary>Can I book a seat from this preview?</summary><p>No. This is a front-end interface preview. Ride requests, chat, and booking will need a connected backend.</p></details>
+            <details class="faq-item"><summary>Can I book a seat?</summary><p>Seat requests, chat, and booking are not connected yet. Ride posts and profiles are saved locally by the Java backend.</p></details>
           </div>
         </section>
       </main>
@@ -736,31 +707,43 @@
       <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Messages</span></button>
       <button class="nav-button" type="button" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profile</span></button>
     </nav>
-    <div id="toast-region" aria-live="polite" aria-atomic="true"></div>
   </div>
 
   <script>
     (() => {
-      const rides = [
-        { id: 1, vehicle: "car", pickup: "Kolej Kediaman 8", destination: "Faculty of Computer Science", date: "Today · Example listing", time: "8:30 AM", seats: 3, driver: "Aiman Hakim", initials: "AH", vehicleInfo: "Perodua Myvi · VBM 6821", cost: "RM 8", replies: 2, luggage: "Room available" },
-        { id: 2, vehicle: "motorcycle", pickup: "Kolej Kediaman", destination: "Bangsar LRT", date: "Tomorrow · Example listing", time: "8:15 AM", seats: 1, driver: "UM community member", initials: "UM", vehicleInfo: "Motorcycle · example listing", cost: "Ask driver", replies: 1, luggage: "Not available" },
-        { id: 3, vehicle: "car", pickup: "UM Central", destination: "Mid Valley", date: "Friday · Example listing", time: "6:00 PM", seats: 3, driver: "UM community member", initials: "UM", vehicleInfo: "Car · example listing", cost: "RM 6", replies: 2, luggage: "Room available" },
-        { id: 4, vehicle: "car", pickup: "Kolej Kediaman", destination: "KL Sentral", date: "Saturday · Example listing", time: "10:00 AM", seats: 1, driver: "UM community member", initials: "UM", vehicleInfo: "Car · example listing", cost: "RM 9", replies: 0, luggage: "Ask driver" }
-      ];
+      let rides = [];
       const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
       let activeFilter = "all";
-      let selectedRide = rides[0];
+      let selectedRide = null;
       let previousScreen = "rides";
       let displayName = "";
-      let toastTimer;
 
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
 
+      // The Android Activity will expose these Java methods as window.HopIn.
+      function callBackend(method, ...args) {
+        const bridge = window.HopIn;
+        if (!bridge || typeof bridge[method] !== "function") {
+          throw new Error("The Android Java bridge is not attached.");
+        }
+        const result = JSON.parse(bridge[method](...args));
+        if (result && result.error) throw new Error(result.error);
+        return result;
+      }
+
+      function showAppError(message) {
+        const status = document.getElementById("app-status");
+        status.textContent = message;
+        status.hidden = false;
+      }
+
+      // Escape backend-provided text before placing it in generated ride-card markup.
       function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       }
 
+      // Filter the current ride records and render the matching cards.
       function renderRides() {
         const query = document.getElementById("ride-search").value.trim().toLowerCase();
         const visible = rides.filter((ride) => {
@@ -769,7 +752,8 @@
           return matchesVehicle && matchesQuery;
         });
         if (!visible.length) {
-          rideList.innerHTML = '<div class="empty-state"><strong>No example rides match that search.</strong><p>Try another location or clear your filters.</p></div>';
+          const message = rides.length ? "No rides match your search." : "No rides have been posted yet.";
+          rideList.innerHTML = `<div class="empty-state"><strong>${message}</strong><p>Try another location or offer the first ride.</p></div>`;
           return;
         }
         rideList.innerHTML = visible.map((ride) => `
@@ -793,12 +777,22 @@
               </div>
             </div>
             <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
-            <button class="ride-open" type="button" data-action="open-ride" data-ride-id="${ride.id}" aria-label="View example ride from ${escapeHtml(ride.pickup)} to ${escapeHtml(ride.destination)}">${icon("arrow")}</button>
+            <button class="ride-open" type="button" data-action="open-ride" data-ride-id="${escapeHtml(ride.id)}" aria-label="View ride from ${escapeHtml(ride.pickup)} to ${escapeHtml(ride.destination)}">${icon("arrow")}</button>
           </article>`).join("");
       }
 
+      function loadRides() {
+        const loadedRides = callBackend("getRidesJson");
+        if (!Array.isArray(loadedRides)) throw new Error("The Java backend returned an invalid ride list.");
+        rides = loadedRides;
+        renderRides();
+      }
+
+      // Keep screen visibility, navigation state, and the browser URL in sync.
       function setScreen(name, push = true) {
         if (!screenNames.includes(name)) return;
+        if (!displayName) name = "welcome";
+        else if (name === "welcome") name = "rides";
         document.querySelectorAll(".screen").forEach((screen) => {
           const active = screen.id === `screen-${name}`;
           screen.classList.toggle("active", active);
@@ -814,6 +808,7 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
+      // Populate the detail view from the selected ride record.
       function fillDetail() {
         const ride = selectedRide;
         document.getElementById("detail-title").textContent = `${ride.pickup} to ${ride.destination}`;
@@ -827,16 +822,12 @@
         document.getElementById("detail-time").textContent = ride.time;
         document.getElementById("detail-seat-count").textContent = String(ride.seats);
         document.getElementById("detail-luggage").textContent = ride.luggage;
-        document.getElementById("detail-cost").textContent = ride.cost;
+        const note = document.getElementById("detail-note");
+        note.textContent = ride.note;
+        note.hidden = !ride.note;
       }
 
-      function showToast(message) {
-        const region = document.getElementById("toast-region");
-        region.innerHTML = `<div class="toast" role="status">${escapeHtml(message)}</div>`;
-        window.clearTimeout(toastTimer);
-        toastTimer = window.setTimeout(() => { region.innerHTML = ""; }, 3600);
-      }
-
+      // Keep the saved profile name and initials consistent throughout the page.
       function updateName(value) {
         displayName = value.trim().slice(0, 32);
         const shortName = displayName || "UM";
@@ -846,6 +837,29 @@
         document.getElementById("profile-title").textContent = displayName ? `${shortName}'s profile` : "Your profile";
       }
 
+      document.getElementById("signup-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+
+        const name = document.getElementById("welcome-name").value.trim();
+        try {
+          callBackend("saveProfile", name);
+        } catch (error) {
+          document.getElementById("signup-status").textContent = error.message;
+          return;
+        }
+
+        updateName(name);
+        setScreen("rides");
+        try {
+          loadRides();
+        } catch (error) {
+          showAppError(`Your profile was saved, but rides could not load: ${error.message}`);
+        }
+      });
+
+      // Delegate clicks so dynamically rendered ride cards use the same handlers.
       document.addEventListener("click", (event) => {
         const control = event.target.closest("button, a[data-screen-link]");
         if (!control) return;
@@ -855,10 +869,7 @@
           return;
         }
         const action = control.dataset.action;
-        if (action === "start") {
-          updateName(document.getElementById("welcome-name").value);
-          setScreen("rides");
-        } else if (action === "focus-search") {
+        if (action === "focus-search") {
           document.getElementById("ride-search").focus();
           document.getElementById("ride-search").scrollIntoView({ behavior: "smooth", block: "center" });
         } else if (action === "clear-search") {
@@ -867,7 +878,8 @@
           document.querySelectorAll("[data-filter]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.filter === "all")));
           renderRides();
         } else if (action === "open-ride") {
-          selectedRide = rides.find((ride) => ride.id === Number(control.dataset.rideId)) || rides[0];
+          selectedRide = rides.find((ride) => String(ride.id) === control.dataset.rideId);
+          if (!selectedRide) return;
           previousScreen = "rides";
           setScreen("detail");
         } else if (action === "back-to-rides") {
@@ -890,41 +902,90 @@
         renderRides();
       }));
       document.getElementById("ride-search").addEventListener("input", renderRides);
+      // Enforce motorcycle limits in the form before its data is sent to the backend.
       document.querySelectorAll('input[name="vehicle"]').forEach((radio) => radio.addEventListener("change", () => {
-        const motorcycle = radio.value === "motorcycle" && radio.checked;
-        if (!motorcycle) return;
-        document.getElementById("seats").value = "1";
-        document.getElementById("seats").disabled = true;
-        document.getElementById("luggage").checked = false;
-        document.getElementById("luggage").disabled = true;
-      }));
-      document.querySelectorAll('input[name="vehicle"]').forEach((radio) => radio.addEventListener("change", () => {
-        if (radio.value === "car" && radio.checked) {
-          document.getElementById("seats").disabled = false;
-          document.getElementById("luggage").disabled = false;
+        if (!radio.checked) return;
+        const motorcycle = radio.value === "motorcycle";
+        const seats = document.getElementById("seats");
+        const luggage = document.getElementById("luggage");
+        seats.disabled = motorcycle;
+        luggage.disabled = motorcycle;
+        if (motorcycle) {
+          seats.value = "1";
+          luggage.checked = false;
         }
       }));
       document.getElementById("ride-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
-        document.getElementById("ride-form-status").textContent = "Details look ready in this preview. No ride was posted or saved.";
+
+        const values = Object.fromEntries(new FormData(form));
+        values.seats = document.getElementById("seats").value;
+        values.luggage = String(document.getElementById("luggage").checked);
+        try {
+          callBackend("createRideJson", values.vehicle, values.pickup, values.destination,
+            values.date, values.time, values.seats, values.luggage === "true", values.note || "");
+        } catch (error) {
+          document.getElementById("ride-form-status").textContent = error.message;
+          return;
+        }
+
+        form.reset();
+        document.getElementById("seats").disabled = false;
+        document.getElementById("luggage").disabled = false;
+        setScreen("rides");
+        try {
+          loadRides();
+          document.getElementById("rides-status").textContent = "Ride posted and saved.";
+        } catch (error) {
+          document.getElementById("rides-status").textContent = `Ride was saved, but the list could not refresh: ${error.message}`;
+        }
       });
       document.getElementById("profile-form").addEventListener("submit", (event) => {
         event.preventDefault();
-        updateName(document.getElementById("profile-name").value);
-        document.getElementById("profile-status").textContent = "Your display name is updated for this page only; it is not saved.";
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+
+        const name = document.getElementById("profile-name").value.trim();
+        try {
+          callBackend("saveProfile", name);
+          updateName(name);
+          document.getElementById("profile-status").textContent = "Your display name has been saved.";
+        } catch (error) {
+          document.getElementById("profile-status").textContent = error.message;
+        }
       });
       document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
       document.getElementById("assistant-form").addEventListener("submit", (event) => event.preventDefault());
+      // Restore the selected screen when the user navigates browser history.
       window.addEventListener("popstate", (event) => {
         const requested = event.state?.screen || location.hash.slice(1) || "rides";
         setScreen(screenNames.includes(requested) ? requested : "rides", false);
       });
-      const initialScreen = location.hash.slice(1);
-      if (initialScreen && screenNames.includes(initialScreen)) setScreen(initialScreen, false);
-      else setScreen("welcome", false);
-      renderRides();
+
+      function initializeApp() {
+        try {
+          const profile = callBackend("getProfileJson");
+          if (profile.name) updateName(profile.name);
+          loadRides();
+
+          if (profile.name) {
+            const requested = location.hash.slice(1);
+            const screen = screenNames.includes(requested) && requested !== "welcome" && requested !== "detail"
+              ? requested
+              : "rides";
+            setScreen(screen, false);
+          } else {
+            setScreen("welcome", false);
+          }
+        } catch (error) {
+          setScreen("welcome", false);
+          showAppError(`Could not load HopIn data. ${error.message}`);
+        }
+      }
+
+      initializeApp();
     })();
   </script>
 </body>

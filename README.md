@@ -34,3 +34,16 @@ and updates the seat counter.
 per person compared to driving solo.
 - AI Feature: Creates a weekly analysis and generates a personalized weekly sustainability report. The AI Assistant can also be
 used to search for a ride through chat.
+
+## Java backend and Android bridge
+
+The Java backend core exposes JSON methods for profile and ride operations. It stores records as text files in the private
+directory supplied to `App` (the Android app should pass `getFilesDir()`).
+
+```powershell
+javac -Xlint:all -d bin src\*.java
+```
+
+The HTML expects an Android WebView bridge named `HopIn` with `getProfileJson()`, `saveProfile(name)`, `getRidesJson()`, and
+`createRideJson(vehicle, pickup, destination, date, time, seats, luggage, note)`. The Android `@JavascriptInterface` adapter
+and APK project setup are deferred; chat and the AI assistant are not connected.
