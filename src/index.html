@@ -721,9 +721,50 @@
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
 
+      // In-memory backend used when the HTML is previewed in a regular browser,
+      // where no Android Activity has attached window.HopIn.
+      const mockHopIn = (() => {
+        let profile = { name: "" };
+        const rideList = [];
+        const ok = (json) => JSON.stringify(json);
+        return {
+          getProfileJson: () => ok(profile),
+          saveProfile: (rawName) => {
+            const name = String(rawName || "").trim();
+            if (!name) return ok({ error: "Name is required." });
+            if (name.length > 32) return ok({ error: "Name is too long." });
+            profile.name = name;
+            return ok(profile);
+          },
+          getRidesJson: () => ok(rideList),
+          createRideJson: (vehicle, pickup, destination, date, time, seats, luggage, note) => {
+            if (!profile.name) return ok({ error: "Create a profile before posting a ride." });
+            if (!String(pickup || "").trim() || !String(destination || "").trim())
+              return ok({ error: "Pickup and destination are required." });
+            const ride = {
+              id: String(Date.now()),
+              vehicle: String(vehicle || "car"),
+              pickup: String(pickup || "").trim(),
+              destination: String(destination || "").trim(),
+              date: String(date || ""), time: String(time || ""),
+              seats: parseInt(seats, 10) || 1,
+              driver: profile.name,
+              initials: profile.name.trim().split(/\s+/).slice(0, 2)
+                .map((part) => part.charAt(0).toUpperCase()).join(""),
+              vehicleInfo: String(vehicle || "car"),
+              replies: 0,
+              luggage: luggage ? "Room available" : "Not available",
+              note: String(note || "")
+            };
+            rideList.push(ride);
+            return ok(ride);
+          }
+        };
+      })();
+
       // The Android Activity will expose these Java methods as window.HopIn.
       function callBackend(method, ...args) {
-        const bridge = window.HopIn;
+        const bridge = window.HopIn || mockHopIn;
         if (!bridge || typeof bridge[method] !== "function") {
           throw new Error("The Android Java bridge is not attached.");
         }
