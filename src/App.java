@@ -30,8 +30,41 @@ public final class App {
         }
     }
 
+    // Logs in an existing user by matric number. Only the matric number is
+    // needed because the full profile was saved at sign-up and never deleted.
+    public synchronized String loginJson(String rawMatric) {
+        try {
+            String matric = requiredText(rawMatric, "Matric number", 20);
+            ProfileStore.Profile profile = profiles.find(matric);
+            if (profile == null) {
+                throw new InvalidRequestException("No account found for that matric number. Sign up first.");
+            }
+            profiles.setSession(profile.matric);
+            return "{\"name\":" + jsonString(profile.name)
+                    + ",\"faculty\":" + jsonString(profile.faculty)
+                    + ",\"matric\":" + jsonString(profile.matric) + "}";
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not sign in: " + exception.getMessage());
+            return errorJson("Could not sign in.");
+        }
+    }
+
+    // Signs the current user out (rides and all profiles stay saved on disk).
+    public synchronized String logoutJson() {
+        try {
+            profiles.clearSession();
+            return "{\"ok\":true}";
+        } catch (IOException exception) {
+            System.err.println("Could not sign out: " + exception.getMessage());
+            return errorJson("Could not sign out.");
+        }
+    }
+
     // Saves the display name, faculty, and matric number entered at sign-up
-    // or on the profile screen. The matric number is required.
+    // or on the profile screen, then signs that user in. If the matric number
+    // already exists, the profile is updated instead of duplicated.
     public synchronized String saveProfile(String rawName, String rawFaculty, String rawMatric) {
         try {
             String name = requiredText(rawName, "Name", 32);
@@ -41,6 +74,7 @@ public final class App {
                 throw new InvalidRequestException("Matric number can only contain letters, digits, dashes, and slashes.");
             }
             profiles.save(name, faculty, matric);
+            profiles.setSession(matric);
             return "{\"name\":" + jsonString(name) + ",\"faculty\":" + jsonString(faculty)
                     + ",\"matric\":" + jsonString(matric) + "}";
         } catch (InvalidRequestException exception) {

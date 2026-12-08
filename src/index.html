@@ -488,6 +488,7 @@
         </div>
         <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
         <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
+        <button class="icon-button" type="button" id="logout-top" aria-label="Log out" title="Log out"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
       </div>
     </header>
 
@@ -537,6 +538,15 @@
                   Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
                 </button>
                 <p class="field-hint" id="signup-status" role="status" aria-live="polite"></p>
+              </form>
+              <form id="login-form" style="margin-top:18px;padding-top:18px;border-top:1px solid var(--line,rgba(0,0,0,.08))">
+                <p class="eyebrow">Already have an account?</p>
+                <div class="field">
+                  <label for="login-matric">Matric number</label>
+                  <input id="login-matric" name="matric" maxlength="20" placeholder="e.g. 23104567" required>
+                </div>
+                <button class="button button-quiet" type="submit">Log in</button>
+                <p class="field-hint" id="login-status" role="status" aria-live="polite"></p>
               </form>
             </div>
             <div class="welcome-art" aria-hidden="true">
@@ -714,7 +724,10 @@
               </div>
               <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
               <div class="notice">Your display name is saved locally in a text file.</div>
-              <button class="button button-outline" type="submit">Save profile</button>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="button button-outline" type="submit">Save profile</button>
+                <button class="button button-quiet" type="button" id="logout-button">Log out</button>
+              </div>
               <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
             </form>
             <aside>
@@ -775,21 +788,58 @@
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
 
-      // In-memory backend used when the HTML is previewed in a regular browser,
-      // where no Android Activity has attached window.HopIn.
+      // Browser-storage backend used when no Android Activity has attached
+      // window.HopIn. Everything (all profiles, the signed-in session, rides,
+      // messages, requests, notifications) is kept in the browser's
+      // localStorage, so it survives closing and reopening the page without
+      // needing any server. The Java backend remains the storage engine on
+      // Android, where ProfileStore/RideStore use the text files in Data.
       const mockHopIn = (() => {
+        const STORE_KEY = "hopinData";
+        // Loads the saved state, or starts fresh on first use.
+        const loadState = () => {
+          try {
+            const saved = localStorage.getItem(STORE_KEY);
+            if (saved) return JSON.parse(saved);
+          } catch (error) { /* private mode or storage disabled: start fresh */ }
+          return { session: "", profiles: [], rides: [], messages: [], requests: [], notifications: [], nextRideId: 1 };
+        };
+        let state = loadState();
+        const persist = () => {
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (error) { /* storage full: keep running in memory */ }
+        };
         let profile = { name: "", faculty: "", matric: "" };
-        const rideList = [];
-        const messages = [];
-        const requests = [];
-        const notifications = [];
-        let unread = 0;
+        // Restores the signed-in user from the saved session.
+        const sessionProfile = () => {
+          const found = state.profiles.find((item) => item.matric === state.session);
+          return found ? { ...found } : { name: "", faculty: "", matric: "" };
+        };
+        profile = sessionProfile();
+        const messages = state.messages;
+        const requests = state.requests;
+        const notifications = state.notifications;
+        let unread = notifications.filter((item) => item && !item.read).length;
         const ok = (json) => JSON.stringify(json);
         const initialsOf = (name) => String(name).trim().split(/\s+/).slice(0, 2)
           .map((part) => part.charAt(0).toUpperCase()).join("");
         const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
         return {
           getProfileJson: () => ok(profile),
+          loginJson: (rawMatric) => {
+            const matric = String(rawMatric || "").trim();
+            const found = state.profiles.find((item) => item.matric.toLowerCase() === matric.toLowerCase());
+            if (!found) return ok({ error: "No account found for that matric number. Sign up first." });
+            profile = { ...found };
+            state.session = profile.matric;
+            persist();
+            return ok(profile);
+          },
+          logoutJson: () => {
+            profile = { name: "", faculty: "", matric: "" };
+            state.session = "";
+            persist();
+            return ok({ ok: true });
+          },
           saveProfile: (rawName, rawFaculty, rawMatric) => {
             const name = String(rawName || "").trim();
             if (!name) return ok({ error: "Name is required." });
@@ -802,15 +852,20 @@
             profile.name = name;
             profile.faculty = faculty;
             profile.matric = matric;
+            const existing = state.profiles.findIndex((item) => item.matric.toLowerCase() === matric.toLowerCase());
+            if (existing >= 0) state.profiles[existing] = { ...profile };
+            else state.profiles.push({ ...profile });
+            state.session = profile.matric;
+            persist();
             return ok(profile);
           },
-          getRidesJson: () => ok(rideList),
+          getRidesJson: () => ok(state.rides),
           createRideJson: (vehicle, pickup, destination, date, time, seats, luggage, note) => {
             if (!profile.name) return ok({ error: "Create a profile before posting a ride." });
             if (!String(pickup || "").trim() || !String(destination || "").trim())
               return ok({ error: "Pickup and destination are required." });
             const ride = {
-              id: String(Date.now()),
+              id: state.nextRideId++,
               vehicle: String(vehicle || "car"),
               pickup: String(pickup || "").trim(),
               destination: String(destination || "").trim(),
@@ -826,12 +881,13 @@
               note: String(note || ""),
               closed: false
             };
-            rideList.push(ride);
+            state.rides.push(ride);
+            persist();
             return ok(ride);
           },
           requestSeatJson: (rideId, text) => {
             if (!profile.name) return ok({ error: "Create a profile first." });
-            const ride = rideList.find((item) => String(item.id) === String(rideId));
+            const ride = state.rides.find((item) => String(item.id) === String(rideId));
             if (!ride) return ok({ error: "That ride no longer exists." });
             if (ride.closed) return ok({ error: "This ride offer has been closed by the rider and is no longer accepting requests." });
             if (ride.driver === profile.name) return ok({ error: "You cannot request a seat on your own ride." });
@@ -842,23 +898,30 @@
               text: `[Seat request] ${String(text).trim()}`, time: stamp() });
             notifications.push({ type: "seat", from: profile.name, rideId: ride.id, time: stamp(), read: false });
             unread++;
+            persist();
             return ok({ passenger: profile.name, driver: ride.driver, rideId: ride.id, unread });
           },
           closeRideJson: (rideId) => {
             if (!profile.name) return ok({ error: "Create a profile first." });
-            const ride = rideList.find((item) => String(item.id) === String(rideId));
+            const ride = state.rides.find((item) => String(item.id) === String(rideId));
             if (!ride) return ok({ error: "That ride no longer exists." });
             if (ride.driver !== profile.name) return ok({ error: "Only the rider who posted this ride can close it." });
             ride.closed = true;
+            persist();
             return ok({ ok: true, id: ride.id });
           },
-          getNotificationsJson: () => ok(notifications),
-          markNotificationsReadJson: () => { unread = 0; return ok({ ok: true }); },
+          getNotificationsJson: () => ok(notifications.filter((item) => item && item.from !== undefined ? true : true)),
+          markNotificationsReadJson: () => {
+            for (const item of notifications) item.read = true;
+            unread = 0;
+            persist();
+            return ok({ ok: true });
+          },
           getStatsJson: () => ok({
-            shared: profile.name ? rideList.filter((ride) => ride.driver === profile.name).length : 0,
+            shared: profile.name ? state.rides.filter((ride) => ride.driver === profile.name).length : 0,
             joined: profile.name ? requests.filter((request) => request.passenger === profile.name).length : 0
           }),
-          getSeatRequestsJson: () => ok(requests.filter((item) => item && rideList.some((ride) =>
+          getSeatRequestsJson: () => ok(requests.filter((item) => item && state.rides.some((ride) =>
             ride.driver === profile.name && String(ride.id) === String(item.rideId)))),
           getConversationsJson: () => {
             const seen = [];
@@ -887,6 +950,7 @@
             messages.push({ rideId: 0, sender: profile.name, recipient,
               text: String(text).trim(), time: stamp() });
             notifications.push({ type: "message", from: profile.name, rideId: "", time: stamp(), read: false });
+            persist();
             return ok({ mine: true, text: String(text).trim(), time: stamp() });
           },
           askAssistantJson: (question) => {
@@ -895,7 +959,7 @@
             // Simple mock answers so the browser preview also responds.
             if (/\bfind\b|\bsearch\b|ride to|ride from|any ride|going to|need a ride|available ride/.test(text)) {
               const direction = text.match(/\b(?:to|from|towards|going to)\s+([a-z0-9' ]+)/);
-              const available = rideList.filter((ride) => ride.seats >= 1 && !ride.closed);
+              const available = state.rides.filter((ride) => ride.seats >= 1 && !ride.closed);
               let matches = available;
               if (direction) {
                 const place = direction[1].trim().split(/\s+/)[0];
@@ -933,12 +997,19 @@
       })();
 
       // The Android Activity will expose these Java methods as window.HopIn.
+      // Without the bridge (browser preview), callBackend falls back to the
+      // localStorage-backed mock, so profiles and rides persist across page
+      // reloads without any server.
       function callBackend(method, ...args) {
-        const bridge = window.HopIn || mockHopIn;
-        if (!bridge || typeof bridge[method] !== "function") {
-          throw new Error("The Android Java bridge is not attached.");
+        const bridge = window.HopIn;
+        if (bridge && typeof bridge[method] === "function") {
+          const result = JSON.parse(bridge[method](...args));
+          if (result && result.error) throw new Error(result.error);
+          return result;
         }
-        const result = JSON.parse(bridge[method](...args));
+        const mockMethod = mockHopIn[method];
+        if (typeof mockMethod !== "function") throw new Error("Unsupported operation: " + method);
+        const result = JSON.parse(mockMethod(...args));
         if (result && result.error) throw new Error(result.error);
         return result;
       }
@@ -1327,6 +1398,45 @@
           showAppError(`Your profile was saved, but rides could not load: ${error.message}`);
         }
       });
+
+      // Logging in restores a saved profile by matric number without
+      // re-entering the sign-up form.
+      document.getElementById("login-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!event.currentTarget.reportValidity()) return;
+        const matric = document.getElementById("login-matric").value.trim();
+        try {
+          const profile = callBackend("loginJson", matric);
+          if (profile.error) {
+            document.getElementById("login-status").textContent = profile.error;
+            return;
+          }
+          updateName(profile.name, profile.faculty, profile.matric);
+          document.getElementById("login-matric").value = "";
+          document.getElementById("login-status").textContent = "";
+          setScreen("rides");
+          loadRides();
+          refreshNotifications(false);
+        } catch (error) {
+          document.getElementById("login-status").textContent = error.message;
+        }
+      });
+
+      // Logging out keeps every profile and ride on disk; only the session
+      // is cleared, so the welcome screen shows next launch. Both the header
+      // icon and the profile-screen button use this handler.
+      const doLogout = () => {
+        try {
+          callBackend("logoutJson");
+        } catch (error) {
+          document.getElementById("profile-status").textContent = error.message;
+          return;
+        }
+        updateName("", "", "");
+        setScreen("welcome");
+      };
+      document.getElementById("logout-button").addEventListener("click", doLogout);
+      document.getElementById("logout-top").addEventListener("click", doLogout);
 
       // Delegate clicks so dynamically rendered ride cards use the same handlers.
       document.addEventListener("click", (event) => {
