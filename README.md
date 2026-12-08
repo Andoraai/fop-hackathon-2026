@@ -27,9 +27,13 @@ A campus travel planner that encourages students to cut down on single-occupancy
 
 ## Features
 - Trip Posting: Drivers post their upcoming trips on the app for other users to join.
-- Public Chatroom: App users are able to message in a public chatroom to communicate or request for any trips.
-- Seat Booking & Cancellation: Passengers book an open seat, which adds their account into the ride's passenger list 
-and updates the seat counter.
+- Private Messages: Signed-in demo accounts can start one-to-one conversations through the Messages tab. Conversations
+are saved locally and are not real-time or available across devices. The Messages icon marks unread conversations.
+- Accounts: Matric numbers and usernames (case-insensitively) are unique; matric numbers are exactly eight digits. Faculty is chosen from a
+fixed University of Malaya dropdown.
+- Notifications: A bell shows unread message and seat-booking notifications and marks them read when opened.
+- Seat Booking & Ride Cancellation: Passengers can book an open seat, and ride owners can remove their posts. Each
+account's bookings are saved separately, with a maximum of two rides per account.
 - Cost & Carbon Split Calculator: automatically splits estimated petrol/toll costs among riders and calculates exact CO2 saved
 per person compared to driving solo.
 - AI Assistant: Answers commute questions and searches locally saved rides through ILMU's `ilmu-glm-5.3` model. The weekly sustainability report
@@ -45,9 +49,11 @@ javac -Xlint:all -d bin src\*.java
 java -cp bin LocalServer
 ```
 
-The demo stores all data locally under `src\data`: the profile is in `userProfile\profile.txt`, each ride post is in its
-own `ridePosts\<id>.txt` file, and each seat booking is in `userRideDetails\<id>.txt`. Ride search and vehicle filtering
-run in the browser. A user can join up to two rides.
+The demo stores all data locally under `src\data`: matric-number accounts and the active login are in `userProfile`,
+each ride post is in its own `ridePosts\<id>.txt` file, each user's seat bookings are in
+`userRideDetails\<matric>\`, conversations and read markers are in `messages`, and account notifications are in
+`notifications`. Ride search and vehicle filtering run in the browser.
+Demo login checks only the matric number and has no password, so it is not suitable for real accounts.
 
 The assistant uses ILMU's OpenAI-compatible Chat Completions API and defaults to `ilmu-glm-5.3`. Create an API key from
 [ILMU Console > API Keys](https://console.ilmu.ai/dashboard/keys); the key is shown once. The model is available through
@@ -60,13 +66,15 @@ For ride-search questions, HopIn sends the question and up to 25 available rides
 vehicle, seat count, and status). It does not send profile data, driver names, or ride notes, and it does not save chat
 history. Requests include ILMU's `X-ILMU-No-Capture: true` header, which opts out of prompt/response content storage;
 ILMU still records usage metadata. The API key is read by the Java server and is never placed in the frontend or data
-files. Do not paste the key into source code or commit it. If the key is missing,
-the rest of the local demo still runs and the assistant reports a configuration error.
-Chat remains a visual example. The separate weekly sustainability report is not implemented.
+files. Do not paste the key into source code or commit it. if the key is missing,
+the rest of the local demo still runs and the assistant reports a configuration error. The separate weekly
+sustainability report is not implemented.
 
 Run the assistant's offline response/privacy checks without an API key:
 
 ```powershell
 javac -Xlint:all -cp bin -d bin tests\AssistantServiceTest.java
 java -ea -cp bin AssistantServiceTest
+javac -Xlint:all -cp bin -d bin tests\AccountMessagingTest.java
+java -ea -cp bin AccountMessagingTest
 ```

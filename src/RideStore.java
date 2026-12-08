@@ -43,13 +43,17 @@ public class RideStore {
     }
 
     public synchronized RidePost add(String vehicle, String pickup, String destination, String date, String time,
-            String seatValue, String driver, boolean luggage, String note)
+            String seatValue, String driver, String ownerMatric, boolean luggage, String note)
             throws IOException, InvalidRequestException {
         String cleanPickup = required(pickup, "Pickup point", 100);
         String cleanDestination = required(destination, "Destination", 100);
         String cleanDate = required(date, "Date", 10);
         String cleanTime = required(time, "Pickup time", 5);
         String cleanDriver = required(driver, "Driver name", 32);
+        String cleanOwnerMatric = ownerMatric == null ? "" : ownerMatric.trim();
+        if (!cleanOwnerMatric.isEmpty() && !AccountStore.isValidMatric(cleanOwnerMatric)) {
+            throw new InvalidRequestException("Matric number must be exactly 8 digits.");
+        }
         String cleanNote = optional(note, 220);
 
         try {
@@ -67,10 +71,10 @@ public class RideStore {
                 throw new InvalidRequestException("A car ride must have between 1 and 4 seats.");
             }
             ride = new CarRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanNote, seats, luggage);
+                    cleanDriver, cleanOwnerMatric, cleanNote, seats, luggage);
         } else if ("motorcycle".equals(vehicle)) {
             ride = new MotorcycleRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanNote);
+                    cleanDriver, cleanOwnerMatric, cleanNote);
         } else {
             throw new InvalidRequestException("Choose a supported vehicle type.");
         }
@@ -99,6 +103,19 @@ public class RideStore {
         RidePost ride = find(id);
         ride.restoreSeat();
         save(ride);
+    }
+
+    public synchronized void remove(long id) throws IOException, InvalidRequestException {
+        find(id);
+        File file = rideFile(id);
+        if (!file.isFile() || !file.delete()) throw new IOException("Could not remove the ride post.");
+        for (int index = 0; index < count; index++) {
+            if (records[index].getId() == id) {
+                for (int shift = index; shift < count - 1; shift++) records[shift] = records[shift + 1];
+                records[--count] = null;
+                return;
+            }
+        }
     }
 
     private void load() throws IOException {
@@ -140,7 +157,7 @@ public class RideStore {
                 throw new IllegalArgumentException("Ride file must contain one record.");
             }
             String[] fields = line.split("\t", -1);
-            if (fields.length != 11 || Long.parseLong(fields[0]) != fileId) {
+            if ((fields.length != 11 && fields.length != 12) || Long.parseLong(fields[0]) != fileId) {
                 throw new IllegalArgumentException("Invalid ride record.");
             }
 
@@ -151,19 +168,25 @@ public class RideStore {
             String time = decode(fields[5]);
             int seats = Integer.parseInt(fields[6]);
             String driver = decode(fields[7]);
-            if (!"true".equals(fields[8]) && !"false".equals(fields[8])) {
+            String ownerMatric = fields.length == 12 ? decode(fields[8]) : "";
+            if (!ownerMatric.isEmpty() && !AccountStore.isValidMatric(ownerMatric)) {
+                throw new IllegalArgumentException("Invalid ride owner.");
+            }
+            int luggageIndex = fields.length == 12 ? 9 : 8;
+            int noteIndex = fields.length == 12 ? 10 : 9;
+            if (!"true".equals(fields[luggageIndex]) && !"false".equals(fields[luggageIndex])) {
                 throw new IllegalArgumentException("Invalid luggage setting.");
             }
-            boolean luggage = Boolean.parseBoolean(fields[8]);
-            String note = decode(fields[9]);
-            String status = fields[10];
+            boolean luggage = Boolean.parseBoolean(fields[luggageIndex]);
+            String note = decode(fields[noteIndex]);
+            String status = fields[noteIndex + 1];
             LocalDate.parse(date);
             LocalTime.parse(time);
             RidePost ride;
             if ("car".equals(vehicle) && seats >= 0 && seats <= 4) {
-                ride = new CarRide(fileId, pickup, destination, date, time, driver, note, seats, luggage);
+                ride = new CarRide(fileId, pickup, destination, date, time, driver, ownerMatric, note, seats, luggage);
             } else if ("motorcycle".equals(vehicle) && seats >= 0 && seats <= 1 && !luggage) {
-                ride = new MotorcycleRide(fileId, pickup, destination, date, time, driver, note);
+                ride = new MotorcycleRide(fileId, pickup, destination, date, time, driver, ownerMatric, note);
             } else {
                 throw new IllegalArgumentException("Invalid vehicle or seat count.");
             }
@@ -192,6 +215,7 @@ public class RideStore {
             ride.getTime(),
             Integer.toString(ride.getAvailableSeats()),
             ride.getDriver(),
+            ride.getOwnerMatric(),
             Boolean.toString(ride.hasLuggage()),
             ride.getNote(),
             ride.getStatus()

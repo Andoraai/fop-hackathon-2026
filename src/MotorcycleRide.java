@@ -4,6 +4,11 @@ public final class MotorcycleRide extends RidePost {
         super(id, pickup, destination, date, time, driver, note, 1, false);
     }
 
+    public MotorcycleRide(long id, String pickup, String destination, String date, String time,
+            String driver, String ownerMatric, String note) {
+        super(id, pickup, destination, date, time, driver, ownerMatric, note, 1, false);
+    }
+
     @Override
     public String getVehicleType() { return "motorcycle"; }
 

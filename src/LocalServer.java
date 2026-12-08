@@ -90,10 +90,39 @@ public final class LocalServer {
         String result;
         if ("GET".equals(method) && "/api/profile".equals(path)) {
             result = app.getProfileJson();
+        } else if ("POST".equals(method) && "/api/signup".equals(path)) {
+            FormFields fields = readForm(exchange);
+            result = app.registerAccount(fields.get("matric"), fields.get("name"), fields.get("faculty"));
+        } else if ("POST".equals(method) && "/api/login".equals(path)) {
+            FormFields fields = readForm(exchange);
+            result = app.loginAccount(fields.get("matric"));
+        } else if ("POST".equals(method) && "/api/logout".equals(path)) {
+            readForm(exchange);
+            result = app.logout();
         } else if ("POST".equals(method) && "/api/profile".equals(path)) {
             FormFields fields = readForm(exchange);
-            result = app.saveProfile(fields.get("name"), fields.get("faculty"), fields.get("bio"),
-                    parseBoolean(fields.get("notifications"), true));
+            result = app.saveProfile(fields.get("matric"), fields.get("name"), fields.get("faculty"),
+                    fields.get("bio"), parseBoolean(fields.get("notifications"), true));
+        } else if ("GET".equals(method) && "/api/accounts".equals(path)) {
+            result = app.getAccountsJson();
+        } else if ("GET".equals(method) && "/api/unread".equals(path)) {
+            result = app.getUnreadCountsJson();
+        } else if ("GET".equals(method) && "/api/notifications".equals(path)) {
+            result = app.getNotificationsJson();
+        } else if ("POST".equals(method) && "/api/notifications/read".equals(path)) {
+            readForm(exchange);
+            result = app.markNotificationsReadJson();
+        } else if (path.startsWith("/api/messages/")) {
+            String matric = path.substring("/api/messages/".length());
+            if ("GET".equals(method)) {
+                result = app.getConversationJson(matric);
+            } else if ("POST".equals(method)) {
+                FormFields fields = readForm(exchange);
+                result = app.sendMessageJson(matric, fields.get("message"));
+            } else {
+                send(exchange, 405, "application/json; charset=utf-8", App.errorJson("Method not allowed."));
+                return;
+            }
         } else if ("GET".equals(method) && "/api/rides".equals(path)) {
             result = app.getRidesJson();
         } else if ("GET".equals(method) && "/api/user-rides".equals(path)) {
@@ -120,6 +149,13 @@ public final class LocalServer {
             String id = path.substring("/api/rides/".length(), path.length() - "/join".length());
             try {
                 result = app.bookRide(Long.parseLong(id));
+            } catch (NumberFormatException exception) {
+                throw new IllegalArgumentException("Invalid ride ID.");
+            }
+        } else if ("POST".equals(method) && path.startsWith("/api/rides/") && path.endsWith("/cancel")) {
+            String id = path.substring("/api/rides/".length(), path.length() - "/cancel".length());
+            try {
+                result = app.cancelRide(Long.parseLong(id));
             } catch (NumberFormatException exception) {
                 throw new IllegalArgumentException("Invalid ride ID.");
             }

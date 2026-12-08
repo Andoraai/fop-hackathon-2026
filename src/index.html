@@ -33,6 +33,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { min-width: 320px; background: var(--canvas); scroll-behavior: smooth; }
     body { margin: 0; color: var(--ink); background: var(--canvas); }
     button, input, select, textarea { font: inherit; }
@@ -63,7 +64,7 @@
     .brand-mark img { width: 100%; height: 100%; padding: 3px; object-fit: contain; }
     .brand-name { font-size: 17px; font-weight: 780; letter-spacing: -.5px; }
     .brand-name span { color: var(--green); }
-    .topbar-actions { display: flex; gap: 8px; align-items: center; }
+    .topbar-actions { position: relative; display: flex; gap: 8px; align-items: center; }
     .icon-button {
       display: inline-grid;
       width: var(--tap);
@@ -76,6 +77,14 @@
       transition: background-color .18s ease, border-color .18s ease, color .18s ease;
     }
     .icon-button:hover { border-color: var(--line); background: var(--white); }
+    .notification-panel { position: absolute; z-index: 20; top: calc(100% + 10px); right: 0; display: grid; width: min(340px, calc(100vw - 24px)); max-height: min(380px, calc(100dvh - 90px)); gap: 10px; overflow-y: auto; }
+    .notification-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .notification-heading button { border: 0; color: var(--green); background: transparent; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .notification-list { display: grid; gap: 8px; }
+    .notification-item { padding: 11px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink-soft); background: #fff; font-size: 12px; line-height: 1.45; }
+    .notification-item.unread { border-color: #e5b7b7; background: #fff8f8; }
+    .notification-item time { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .notification-badge { position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px; border: 2px solid var(--canvas); border-radius: 999px; color: white; background: #c73b3b; font-size: 9px; font-weight: 800; line-height: 13px; text-align: center; }
     .avatar {
       display: inline-grid;
       width: 38px;
@@ -114,6 +123,9 @@
     .nav-button:hover { background: #eaf1eb; }
     .nav-button[aria-current="page"] { color: var(--green-dark); background: var(--green-light); font-weight: 750; }
     .nav-button .icon { width: 20px; height: 20px; }
+    .nav-button[data-screen-link="messages"] { position: relative; }
+    .unread-dot { position: absolute; top: 8px; left: 28px; width: 9px; height: 9px; border: 2px solid var(--canvas); border-radius: 50%; background: #d43333; }
+    .nav-button .unread-dot { display: block; }
     .side-help {
       margin-top: auto;
       padding: 17px;
@@ -353,6 +365,7 @@
     }
     @media (max-width: 640px) {
       .topbar { height: 62px; padding: 0 16px; }
+      .topbar-actions > .preview-note { display: none; }
       .brand-mark { width: 36px; height: 36px; }
       .brand-name { font-size: 16px; }
       .layout { display: block; min-height: calc(100dvh - 62px); padding: 0; }
@@ -410,6 +423,7 @@
       .mobile-nav .nav-button span { display: block; }
       .mobile-nav .nav-button[aria-current="page"] { color: var(--green-dark); background: transparent; }
       .mobile-nav .nav-button .icon { width: 20px; height: 20px; }
+      .mobile-nav .unread-dot { top: 5px; left: calc(50% + 4px); }
     }
     @media (max-width: 390px) {
       .main { padding-right: 13px; padding-left: 13px; }
@@ -461,6 +475,16 @@
       </a>
       <div class="topbar-actions">
         <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> Local Java server</span>
+        <button class="icon-button" id="notification-button" type="button" aria-label="Notifications"
+          aria-controls="notification-panel" aria-expanded="false" title="Notifications" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>
+          <span class="notification-badge" id="notification-badge" hidden></span>
+        </button>
+        <section class="card notification-panel" id="notification-panel" aria-label="Notifications" hidden>
+          <div class="notification-heading"><h3>Notifications</h3></div>
+          <div class="notification-list" id="notification-list"></div>
+          <p class="field-hint" id="notification-status" role="status" aria-live="polite"></p>
+        </section>
         <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
         <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
       </div>
@@ -473,7 +497,7 @@
           <nav class="side-nav">
             <button class="nav-button" type="button" data-screen-link="rides" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Find a ride</span></button>
             <button class="nav-button" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Offer a ride</span></button>
-            <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Messages</span></button>
+            <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span class="unread-dot" aria-hidden="true" hidden></span><span>Messages</span></button>
             <button class="nav-button" type="button" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>My profile</span></button>
           </nav>
         </div>
@@ -494,16 +518,55 @@
               <p class="eyebrow">A campus ride-share community</p>
               <h1 id="welcome-title">Your way there, together.</h1>
               <p>Find a campus carpool, share an open seat, and make the trip a little more connected. HopIn is designed for the UM community.</p>
+              <p class="field-hint">This single-device demo uses matric numbers without passwords. Account and message files stay on this computer.</p>
               <form id="signup-form">
                 <div class="field">
-                  <label for="welcome-name">What should we call you?</label>
-                  <input id="welcome-name" name="name" autocomplete="given-name" maxlength="32" placeholder="Your first name" required>
-                  <p class="field-hint">Your name is saved in a local text file so you can skip sign up next time.</p>
+                  <label for="welcome-name">Username</label>
+                  <input id="welcome-name" name="name" autocomplete="username" maxlength="32" placeholder="Choose a unique username" required>
+                </div>
+                <div class="field">
+                  <label for="welcome-faculty">Faculty</label>
+                  <select id="welcome-faculty" name="faculty">
+                    <option value="">Choose your faculty (optional)</option>
+                    <option>Faculty of Built Environment</option>
+                    <option>Faculty of Languages and Linguistics</option>
+                    <option>Faculty of Pharmacy</option>
+                    <option>Faculty of Engineering</option>
+                    <option>Faculty of Education</option>
+                    <option>Faculty of Dentistry</option>
+                    <option>Faculty of Business and Economics</option>
+                    <option>Faculty of Medicine</option>
+                    <option>Faculty of Science</option>
+                    <option>Faculty of Computer Science and Information Technology</option>
+                    <option>Faculty of Arts and Social Sciences</option>
+                    <option>Faculty of Creative Arts</option>
+                    <option>Faculty of Law</option>
+                    <option>Faculty of Sport and Exercise Sciences</option>
+                    <option>Other / UM community</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="welcome-matric">Matric number</label>
+                  <input id="welcome-matric" name="matric" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required>
+                  <p class="field-hint">Use a unique username and an eight-digit matric number. Both are saved locally.</p>
                 </div>
                 <button class="button button-primary" type="submit">
-                  Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+                  Create account <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
                 </button>
                 <p class="field-hint" id="signup-status" role="status" aria-live="polite"></p>
+              </form>
+              <div id="login-prompt">
+                <p class="field-hint">Already have an account?</p>
+                <button class="button button-outline" id="show-login" type="button">Login</button>
+              </div>
+              <form id="login-form" hidden>
+                <div class="field">
+                  <label for="login-matric">Matric number</label>
+                  <input id="login-matric" name="matric" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required>
+                </div>
+                <button class="button button-primary" type="submit">Log in</button>
+                <button class="back-link" id="show-signup" type="button">Back to sign up</button>
+                <p class="field-hint" id="login-status" role="status" aria-live="polite"></p>
               </form>
             </div>
             <div class="welcome-art" aria-hidden="true">
@@ -616,40 +679,30 @@
             </article>
             <aside class="detail-side">
               <div class="notice">Joining a ride reserves one of its open seats locally. Driver contact and live navigation are not connected.</div>
-              <button class="button button-primary" id="join-ride-button" type="button" data-action="join-ride"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg> Join this ride</button>
+              <button class="button button-primary" id="ride-action-button" type="button" data-action="join-ride"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg> Join this ride</button>
               <p class="field-hint" id="booking-status" role="status" aria-live="polite"></p>
             </aside>
           </div>
         </section>
 
         <section class="screen" id="screen-messages" aria-labelledby="messages-title">
-          <div class="page-heading"><div><p class="eyebrow">Keep in touch</p><h1 id="messages-title">Messages</h1><p class="subheading">Your ride conversations will appear here.</p></div></div>
-          <div class="section-heading" style="margin-top:0"><div><h2>Recent conversations</h2><p>Example messages for the interface preview.</p></div></div>
-          <div class="message-list">
-            <button class="conversation" type="button" data-action="open-chat" data-person="Nadia">
-              <span class="avatar amber">NA</span><span class="conversation-main"><span class="conversation-head"><strong>Nadia A.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Hi, is the pickup point near the main entrance?</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
-            </button>
-            <button class="conversation" type="button" data-action="open-chat" data-person="Amir">
-              <span class="avatar blue">AM</span><span class="conversation-main"><span class="conversation-head"><strong>Amir M.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Thanks for sharing the ride details.</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
-            </button>
-          </div>
-          <div class="tip-card"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h3>Messaging is not connected</h3><p>These are sample conversations only. Messages won’t be sent or stored in this UI preview.</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">Keep in touch</p><h1 id="messages-title">Messages</h1><p class="subheading">Choose another local demo account to start or continue a conversation.</p></div></div>
+          <div class="section-heading" style="margin-top:0"><div><h2>People on HopIn</h2><p>Messages are saved on this computer.</p></div></div>
+          <div class="message-list" id="contact-list"></div>
+          <p class="field-hint" id="contacts-status" role="status" aria-live="polite"></p>
         </section>
 
         <section class="screen" id="screen-chat" aria-labelledby="chat-title">
           <button class="back-link" type="button" data-action="back-to-messages"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> All messages</button>
-          <div class="page-heading"><div><p class="eyebrow">Example conversation</p><h1 id="chat-title">Chat</h1></div></div>
+          <div class="page-heading"><div><p class="eyebrow">Local conversation</p><h1 id="chat-title">Chat</h1></div></div>
           <div class="card chat-shell">
-            <div class="chat-head"><span class="avatar amber" id="chat-avatar">NA</span><div><strong id="chat-person">Nadia A.</strong><div class="driver-note">Sample conversation</div></div><button class="icon-button" type="button" aria-label="Open profile" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
-            <div class="chat-messages" aria-label="Example messages">
-              <span class="chat-day">Example chat</span>
-              <div class="bubble" id="chat-incoming">Hi, is the pickup point near the main entrance?<small>Example message</small></div>
-              <div class="bubble mine">Yes, the example pickup is UM Central.<small>Example message</small></div>
-              <div class="bubble">Thanks for clarifying. I’ll look for the ride details.<small>Example message</small></div>
+            <div class="chat-head"><span class="avatar" id="chat-avatar">UM</span><div><strong id="chat-person">Choose an account</strong><div class="driver-note" id="chat-matric"></div></div></div>
+            <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+              <p class="field-hint" id="chat-empty">No messages yet. Send the first message.</p>
             </div>
-            <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" placeholder="Messaging is not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+            <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" maxlength="1000" placeholder="Write a message..." required><button class="button button-primary" type="submit" aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
           </div>
-          <p class="field-hint" style="margin-top:10px">Chat is a visual example. Messages are not sent or saved.</p>
+          <p class="field-hint" id="chat-status" role="status" aria-live="polite"></p>
         </section>
 
         <section class="screen" id="screen-profile" aria-labelledby="profile-title">
@@ -658,13 +711,35 @@
             <form class="card profile-form" id="profile-form">
               <div class="profile-intro"><span class="avatar large" data-avatar>UM</span><div><h2 data-display-name>UM student</h2><p>University of Malaya community</p></div></div>
               <div class="field-grid">
-                <div class="field"><label for="profile-name">Display name</label><input id="profile-name" name="name" autocomplete="name" maxlength="32" placeholder="Your name" required></div>
-                <div class="field"><label for="profile-faculty">Faculty / community</label><input id="profile-faculty" name="faculty" placeholder="Optional"></div>
+                <div class="field"><label for="profile-matric">Matric number</label><input id="profile-matric" name="matric" inputmode="numeric" minlength="8" maxlength="8" pattern="[0-9]{8}" readonly required></div>
+                <div class="field"><label for="profile-name">Username</label><input id="profile-name" name="name" autocomplete="username" maxlength="32" placeholder="Choose a unique username" required></div>
+                <div class="field">
+                  <label for="profile-faculty">Faculty</label>
+                  <select id="profile-faculty" name="faculty">
+                    <option value="">Choose your faculty (optional)</option>
+                    <option>Faculty of Built Environment</option>
+                    <option>Faculty of Languages and Linguistics</option>
+                    <option>Faculty of Pharmacy</option>
+                    <option>Faculty of Engineering</option>
+                    <option>Faculty of Education</option>
+                    <option>Faculty of Dentistry</option>
+                    <option>Faculty of Business and Economics</option>
+                    <option>Faculty of Medicine</option>
+                    <option>Faculty of Science</option>
+                    <option>Faculty of Computer Science and Information Technology</option>
+                    <option>Faculty of Arts and Social Sciences</option>
+                    <option>Faculty of Creative Arts</option>
+                    <option>Faculty of Law</option>
+                    <option>Faculty of Sport and Exercise Sciences</option>
+                    <option>Other / UM community</option>
+                  </select>
+                </div>
                 <div class="field full"><label for="profile-bio">About you</label><textarea id="profile-bio" name="bio" maxlength="180" placeholder="Add a short introduction (optional)."></textarea></div>
               </div>
               <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
               <div class="notice">Your profile is saved locally in a text file on this computer.</div>
               <button class="button button-outline" type="submit">Save profile</button>
+              <button class="button button-outline" id="logout-button" type="button" data-action="logout">Log out</button>
               <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
             </form>
             <aside>
@@ -705,7 +780,7 @@
     <nav class="mobile-nav" aria-label="Main navigation">
       <button class="nav-button" type="button" data-screen-link="rides" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Rides</span></button>
       <button class="nav-button" type="button" data-screen-link="post"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>Offer</span></button>
-      <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span>Messages</span></button>
+      <button class="nav-button" type="button" data-screen-link="messages"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg><span class="unread-dot" aria-hidden="true" hidden></span><span>Messages</span></button>
       <button class="nav-button" type="button" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg><span>Profile</span></button>
     </nav>
   </div>
@@ -717,8 +792,10 @@
       const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
       let activeFilter = "all";
       let selectedRide = null;
+      let currentChatMatric = "";
       let previousScreen = "rides";
       let displayName = "";
+      let notificationOpen = false;
 
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
@@ -770,7 +847,7 @@
               <div class="ride-meta">
                 <span class="meta-item">${icon("clock")}${escapeHtml(ride.time)}</span>
                 <span class="meta-item">${icon("seat")}${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}</span>
-                <span class="tag ${ride.joined ? "joined" : ride.status === "FULL" ? "muted" : ""}">${ride.joined ? "You’re in" : escapeHtml(ride.status)}</span>
+                <span class="tag ${ride.owned || ride.joined ? "joined" : ride.status === "FULL" ? "muted" : ""}">${ride.owned ? "Your ride" : ride.joined ? "You’re in" : escapeHtml(ride.status)}</span>
               </div>
             </div>
             <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
@@ -789,7 +866,7 @@
         renderRideList(rideList, visible, message);
         renderRideList(document.getElementById("joined-ride-list"), joinedRides, "You haven’t joined a ride yet.");
         document.getElementById("profile-rides-shared").textContent =
-          String(rides.filter((ride) => ride.driver === displayName).length);
+          String(rides.filter((ride) => ride.owned).length);
         document.getElementById("profile-trips-joined").textContent = String(joinedRides.length);
       }
 
@@ -804,6 +881,82 @@
         rides = loadedRides;
         joinedRides = loadedJoinedRides;
         renderRides();
+      }
+
+      async function loadContacts() {
+        const accounts = await callBackend("accounts");
+        if (!Array.isArray(accounts)) throw new Error("The Java backend returned invalid account data.");
+        const list = document.getElementById("contact-list");
+        list.replaceChildren();
+        if (!accounts.length) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.innerHTML = "<strong>No other accounts yet.</strong><p>Log out and create a second local demo account to try messaging.</p>";
+          list.appendChild(empty);
+          return;
+        }
+        accounts.forEach((account) => {
+          const button = document.createElement("button");
+          button.className = "conversation";
+          button.type = "button";
+          button.dataset.action = "open-chat";
+          button.dataset.matric = account.matric;
+          const avatar = document.createElement("span");
+          avatar.className = "avatar";
+          avatar.textContent = account.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+          const main = document.createElement("span");
+          main.className = "conversation-main";
+          const head = document.createElement("span");
+          head.className = "conversation-head";
+          const name = document.createElement("strong");
+          name.textContent = account.name;
+          const matric = document.createElement("span");
+          matric.className = "conversation-time";
+          matric.textContent = account.matric;
+          const preview = document.createElement("span");
+          preview.className = "conversation-preview";
+          preview.textContent = "Start or continue a conversation";
+          head.append(name, matric);
+          main.append(head, preview);
+          const arrow = document.createElement("span");
+          arrow.className = "conversation-chevron";
+          arrow.innerHTML = icon("arrow");
+          button.append(avatar, main, arrow);
+          list.appendChild(button);
+        });
+      }
+
+      function renderConversation(messages) {
+        const list = document.getElementById("chat-messages");
+        list.replaceChildren();
+        if (!messages.length) {
+          const empty = document.createElement("p");
+          empty.className = "field-hint";
+          empty.textContent = "No messages yet. Send the first message.";
+          list.appendChild(empty);
+          return;
+        }
+        messages.forEach((message) => {
+          const bubble = document.createElement("div");
+          bubble.className = message.mine ? "bubble mine" : "bubble";
+          bubble.appendChild(document.createTextNode(message.text));
+          const time = document.createElement("small");
+          time.textContent = new Date(message.sentAt).toLocaleString();
+          bubble.appendChild(time);
+          list.appendChild(bubble);
+        });
+        list.scrollTop = list.scrollHeight;
+      }
+
+      async function loadConversation(matric) {
+        const conversation = await callBackend(`messages/${encodeURIComponent(matric)}`);
+        if (!Array.isArray(conversation.messages)) throw new Error("The Java backend returned invalid messages.");
+        currentChatMatric = conversation.matric;
+        document.getElementById("chat-person").textContent = conversation.name;
+        document.getElementById("chat-matric").textContent = conversation.matric;
+        document.getElementById("chat-avatar").textContent =
+          conversation.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+        renderConversation(conversation.messages);
       }
 
       // Keep screen visibility, navigation state, and the browser URL in sync.
@@ -844,11 +997,11 @@
         const note = document.getElementById("detail-note");
         note.textContent = ride.note;
         note.hidden = !ride.note;
-        const joinButton = document.getElementById("join-ride-button");
-        const isDriver = ride.driver === displayName;
-        joinButton.disabled = ride.joined || ride.seats < 1 || isDriver;
-        joinButton.textContent = ride.joined ? "You’re in this ride"
-          : ride.seats < 1 ? "Ride is full" : isDriver ? "Your ride" : "Join this ride";
+        const rideButton = document.getElementById("ride-action-button");
+        rideButton.dataset.action = ride.owned ? "cancel-ride" : "join-ride";
+        rideButton.disabled = !ride.owned && (ride.joined || ride.seats < 1);
+        rideButton.innerHTML = `${icon(ride.owned ? "close" : "seat")} ${ride.owned ? "Cancel ride"
+          : ride.joined ? "You’re in this ride" : ride.seats < 1 ? "Ride is full" : "Join this ride"}`;
         document.getElementById("booking-status").textContent = "";
       }
 
@@ -864,9 +1017,111 @@
 
       function updateProfileFields(profile) {
         updateName(profile.name || "");
-        document.getElementById("profile-faculty").value = profile.faculty || "";
+        document.getElementById("profile-matric").value = profile.matric || "";
+        document.getElementById("notification-button").hidden = !profile.loggedIn;
+        const faculty = document.getElementById("profile-faculty");
+        faculty.querySelector("option[data-saved-faculty]")?.remove();
+        if (profile.faculty && !Array.from(faculty.options).some((option) => option.value === profile.faculty)) {
+          const savedOption = document.createElement("option");
+          savedOption.value = profile.faculty;
+          savedOption.textContent = `${profile.faculty} (saved value)`;
+          savedOption.dataset.savedFaculty = "true";
+          faculty.insertBefore(savedOption, faculty.options[1] || null);
+        }
+        faculty.value = profile.faculty || "";
         document.getElementById("profile-bio").value = profile.bio || "";
         document.getElementById("profile-notifications").checked = profile.notifications !== false;
+      }
+
+      async function refreshBadges() {
+        const counts = await callBackend("unread");
+        const messages = Number(counts.messages);
+        const notifications = Number(counts.notifications);
+        if (!Number.isInteger(messages) || messages < 0 || !Number.isInteger(notifications) || notifications < 0) {
+          throw new Error("The Java backend returned invalid unread counts.");
+        }
+        document.querySelectorAll('[data-screen-link="messages"]').forEach((button) => {
+          const dot = button.querySelector(".unread-dot");
+          dot.hidden = messages === 0;
+          if (messages) button.setAttribute("aria-label", `Messages, ${messages} unread`);
+          else button.removeAttribute("aria-label");
+        });
+        const badge = document.getElementById("notification-badge");
+        badge.textContent = notifications > 99 ? "99+" : String(notifications);
+        badge.hidden = notifications === 0;
+      }
+
+      async function showNotifications() {
+        const panel = document.getElementById("notification-panel");
+        const button = document.getElementById("notification-button");
+        const list = document.getElementById("notification-list");
+        const status = document.getElementById("notification-status");
+        panel.hidden = false;
+        notificationOpen = true;
+        button.setAttribute("aria-expanded", "true");
+        status.textContent = "";
+        try {
+          const records = await callBackend("notifications");
+          if (!Array.isArray(records)) throw new Error("The Java backend returned invalid notifications.");
+          const render = () => {
+            list.replaceChildren();
+            if (!records.length) {
+              const empty = document.createElement("p");
+              empty.className = "field-hint";
+              empty.textContent = "No notifications yet.";
+              list.appendChild(empty);
+              return;
+            }
+            records.slice().reverse().forEach((record) => {
+              const item = document.createElement("div");
+              item.className = `notification-item${record.read ? "" : " unread"}`;
+              item.textContent = record.type === "seat"
+                ? `${record.senderName} joined your ride: ${record.context}.`
+                : `${record.senderName} sent you a message.`;
+              const time = document.createElement("time");
+              const date = new Date(Number(record.sentAt));
+              if (Number.isNaN(date.getTime())) {
+                time.textContent = "Time unavailable";
+              } else {
+                time.dateTime = date.toISOString();
+                time.textContent = date.toLocaleString();
+              }
+              item.appendChild(time);
+              list.appendChild(item);
+            });
+          };
+          render();
+          if (records.some((record) => !record.read)) {
+            await callBackend("notifications/read", {});
+            records.forEach((record) => { record.read = true; });
+            render();
+            await refreshBadges();
+          }
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      }
+
+      function hideNotifications() {
+        document.getElementById("notification-panel").hidden = true;
+        document.getElementById("notification-button").setAttribute("aria-expanded", "false");
+        notificationOpen = false;
+      }
+
+      async function enterApp(profile) {
+        updateProfileFields(profile);
+        document.getElementById("app-status").hidden = true;
+        setScreen("rides");
+        try {
+          await loadRides();
+        } catch (error) {
+          showAppError(`You are logged in, but rides could not load: ${error.message}`);
+        }
+        try {
+          await refreshBadges();
+        } catch (error) {
+          showAppError(`You are logged in, but unread indicators could not load: ${error.message}`);
+        }
       }
 
       function addAssistantMessage(text, fromUser, matchingRides = []) {
@@ -898,31 +1153,64 @@
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
 
+        const matric = document.getElementById("welcome-matric").value.trim();
         const name = document.getElementById("welcome-name").value.trim();
+        const faculty = document.getElementById("welcome-faculty").value;
         try {
-          const profile = await callBackend("profile", {
-            name, faculty: "", bio: "", notifications: "true"
-          });
-          updateProfileFields(profile);
+          const profile = await callBackend("signup", { matric, name, faculty });
+          await enterApp(profile);
         } catch (error) {
           document.getElementById("signup-status").textContent = error.message;
-          return;
         }
+      });
 
-        setScreen("rides");
+      document.getElementById("show-login").addEventListener("click", () => {
+        document.getElementById("signup-form").hidden = true;
+        document.getElementById("login-prompt").hidden = true;
+        document.getElementById("login-form").hidden = false;
+        document.getElementById("login-matric").focus();
+      });
+      document.getElementById("show-signup").addEventListener("click", () => {
+        document.getElementById("login-form").hidden = true;
+        document.getElementById("signup-form").hidden = false;
+        document.getElementById("login-prompt").hidden = false;
+        document.getElementById("welcome-matric").focus();
+      });
+      document.getElementById("login-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
         try {
-          await loadRides();
+          const profile = await callBackend("login", {
+            matric: document.getElementById("login-matric").value.trim()
+          });
+          await enterApp(profile);
         } catch (error) {
-          showAppError(`Your profile was saved, but rides could not load: ${error.message}`);
+          document.getElementById("login-status").textContent = error.message;
         }
       });
 
       // Delegate clicks so dynamically rendered ride cards use the same handlers.
       document.addEventListener("click", async (event) => {
+        const notificationButton = event.target.closest("#notification-button");
+        if (notificationButton) {
+          if (notificationOpen) hideNotifications();
+          else await showNotifications();
+          return;
+        }
+        if (!event.target.closest("#notification-panel")) hideNotifications();
         const control = event.target.closest("button, a[data-screen-link]");
         if (!control) return;
         if (control.dataset.screenLink) {
           if (control.dataset.screenLink === "detail" || control.dataset.screenLink === "chat") previousScreen = "rides";
+          if (control.dataset.screenLink === "messages" && displayName) {
+            try {
+              await loadContacts();
+              document.getElementById("contacts-status").textContent = "";
+            } catch (error) {
+              document.getElementById("contacts-status").textContent = error.message;
+            }
+          }
           setScreen(control.dataset.screenLink);
           return;
         }
@@ -960,22 +1248,74 @@
             await loadRides();
             selectedRide = rides.find((ride) => String(ride.id) === String(updatedRide.id)) || updatedRide;
             fillDetail();
-            document.getElementById("booking-status").textContent = "Your seat is saved on this computer.";
+            document.getElementById("booking-status").textContent =
+              updatedRide.warning || "Your seat is saved on this computer.";
           } catch (error) {
             if (!selectedRide.joined) control.disabled = false;
+            document.getElementById("booking-status").textContent = error.message;
+          }
+        } else if (action === "cancel-ride") {
+          if (!selectedRide || !window.confirm("Cancel and permanently remove this ride post?")) return;
+          control.disabled = true;
+          try {
+            await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/cancel`, {});
+            selectedRide = null;
+            setScreen("rides");
+            try {
+              await loadRides();
+              document.getElementById("rides-status").textContent = "Your ride post was removed.";
+            } catch (error) {
+              document.getElementById("rides-status").textContent =
+                `Your ride was removed, but the list could not refresh: ${error.message}`;
+            }
+          } catch (error) {
+            control.disabled = false;
             document.getElementById("booking-status").textContent = error.message;
           }
         } else if (action === "back-to-rides") {
           setScreen(previousScreen);
         } else if (action === "back-to-messages") {
+          try {
+            await loadContacts();
+            document.getElementById("contacts-status").textContent = "";
+          } catch (error) {
+            document.getElementById("contacts-status").textContent = error.message;
+          }
           setScreen("messages");
         } else if (action === "open-chat") {
-          const person = control.dataset.person;
-          document.getElementById("chat-person").textContent = `${person} ${person === "Nadia" ? "A." : "M."}`;
-          document.getElementById("chat-avatar").textContent = person === "Nadia" ? "NA" : "AM";
-          document.getElementById("chat-incoming").innerHTML = `${person === "Nadia" ? "Hi, is the pickup point near the main entrance?" : "Thanks for sharing the ride details."}<small>Example message</small>`;
-          previousScreen = "messages";
-          setScreen("chat");
+          try {
+            await loadConversation(control.dataset.matric);
+            document.getElementById("chat-status").textContent = "";
+            previousScreen = "messages";
+            setScreen("chat");
+            try {
+              await refreshBadges();
+            } catch (error) {
+              document.getElementById("chat-status").textContent =
+                `Conversation opened, but unread indicators could not refresh: ${error.message}`;
+            }
+          } catch (error) {
+            document.getElementById("contacts-status").textContent = error.message;
+          }
+        } else if (action === "logout") {
+          try {
+            const profile = await callBackend("logout", {});
+            updateProfileFields(profile);
+            currentChatMatric = "";
+            hideNotifications();
+            document.getElementById("notification-badge").hidden = true;
+            document.querySelectorAll(".unread-dot").forEach((dot) => { dot.hidden = true; });
+            rides = [];
+            joinedRides = [];
+            renderRides();
+            document.getElementById("login-form").hidden = true;
+            document.getElementById("signup-form").hidden = false;
+            document.getElementById("login-prompt").hidden = false;
+            document.getElementById("profile-status").textContent = "";
+            setScreen("welcome");
+          } catch (error) {
+            document.getElementById("profile-status").textContent = error.message;
+          }
         }
       });
 
@@ -1075,7 +1415,29 @@
           document.getElementById("profile-status").textContent = error.message;
         }
       });
-      document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
+      document.getElementById("chat-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity() || !currentChatMatric) return;
+        const input = document.getElementById("chat-input");
+        const submit = form.querySelector('button[type="submit"]');
+        const message = input.value.trim();
+        if (!message) return;
+        input.disabled = true;
+        submit.disabled = true;
+        try {
+          const result = await callBackend(`messages/${encodeURIComponent(currentChatMatric)}`, { message });
+          input.value = "";
+          await loadConversation(currentChatMatric);
+          document.getElementById("chat-status").textContent = result.warning || "";
+        } catch (error) {
+          document.getElementById("chat-status").textContent = error.message;
+        } finally {
+          input.disabled = false;
+          submit.disabled = false;
+          input.focus();
+        }
+      });
       // Restore the selected screen when the user navigates browser history.
       window.addEventListener("popstate", (event) => {
         const requested = event.state?.screen || location.hash.slice(1) || "rides";
@@ -1088,12 +1450,13 @@
           updateProfileFields(profile);
           await loadRides();
 
-          if (profile.name) {
+          if (profile.loggedIn && profile.name) {
             const requested = location.hash.slice(1);
             const screen = screenNames.includes(requested) && requested !== "welcome" && requested !== "detail"
               ? requested
               : "rides";
             setScreen(screen, false);
+            await refreshBadges();
           } else {
             setScreen("welcome", false);
           }
