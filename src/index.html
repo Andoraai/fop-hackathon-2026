@@ -33,6 +33,8 @@
     }
 
     * { box-sizing: border-box; }
+    /* The hidden attribute must beat any inline display value (e.g. the bell panel). */
+    [hidden] { display: none !important; }
     html { min-width: 320px; background: var(--canvas); scroll-behavior: smooth; }
     body { margin: 0; color: var(--ink); background: var(--canvas); }
     button, input, select, textarea { font: inherit; }
@@ -283,6 +285,21 @@
     .detail-side { display: grid; align-content: start; gap: 13px; }
     .map-placeholder { display: grid; min-height: 177px; place-items: center; overflow: hidden; border-radius: 17px; color: var(--green); background: radial-gradient(ellipse at 42% 52%, #d7eadb 0 3%, transparent 3.5%), linear-gradient(30deg, transparent 47%, #fff 47% 50%, transparent 50%), linear-gradient(120deg, #eaf3e9 0 35%, #dcebdc 35% 57%, #edf5ed 57%); }
     .map-placeholder .icon { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgb(23 53 47 / 15%)); }
+    /* Illustrated A-to-B route map built from the entered location names. */
+    .route-map { overflow: hidden; border-radius: 17px; background: linear-gradient(120deg, #eaf3e9 0 35%, #dcebdc 35% 57%, #edf5ed 57%); }
+    .route-map svg { display: block; width: 100%; height: auto; }
+    .map-grid path { fill: none; stroke: rgb(255 255 255 / 65%); stroke-width: 2; }
+    .map-route { stroke: var(--green); stroke-width: 4; stroke-dasharray: 1 7; stroke-linecap: round; animation: map-dash 14s linear infinite; }
+    @keyframes map-dash { to { stroke-dashoffset: -160; } }
+    .map-rider-dot { fill: var(--gold); stroke: #fff; stroke-width: 2; }
+    .map-pin .map-pin-dot { fill: var(--green-dark); stroke: #fff; stroke-width: 2; }
+    .map-pin.end .map-pin-dot { fill: var(--gold); }
+    .map-pin .map-pin-label { fill: #fff; font-size: 9px; font-weight: 700; }
+    .route-map-caption { display: grid; gap: 4px; padding: 10px 13px 13px; background: rgb(255 255 255 / 75%); font-size: 11px; }
+    .route-map-caption > span { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+    .route-map-caption strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .route-map-caption .route-dot { flex: 0 0 auto; width: 10px; height: 10px; margin: 0; border-width: 2px; }
+    .map-rider-note { color: var(--muted); }
     .message-list { display: grid; gap: 11px; }
     .conversation { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 17px; background: white; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
     .conversation:hover { border-color: #b3cdb9; background: #fcfefc; }
@@ -464,6 +481,11 @@
       </a>
       <div class="topbar-actions">
         <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> Java bridge</span>
+        <button class="icon-button" type="button" aria-label="Notifications" id="bell-button" style="position:relative"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><span id="bell-badge" hidden style="position:absolute;top:6px;right:6px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--gold);color:#fff;font-size:9px;font-weight:800;line-height:17px;text-align:center">0</span></button>
+        <div class="card" id="bell-panel" hidden style="position:absolute;z-index:30;top:70px;right:max(16px,calc((100vw - 1200px)/2));width:min(340px,92vw);display:grid;gap:9px;max-height:340px;overflow:auto">
+          <h3 style="padding:0 4px">Notifications</h3>
+          <div id="bell-items" style="display:grid;gap:8px"></div>
+        </div>
         <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
         <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
       </div>
@@ -501,7 +523,15 @@
                 <div class="field">
                   <label for="welcome-name">What should we call you?</label>
                   <input id="welcome-name" name="name" autocomplete="given-name" maxlength="32" placeholder="Your first name" required>
-                  <p class="field-hint">Your name is saved in a local text file so you can skip sign up next time.</p>
+                </div>
+                <div class="field">
+                  <label for="welcome-faculty">Your faculty</label>
+                  <input id="welcome-faculty" name="faculty" autocomplete="organization" maxlength="60" placeholder="e.g. Faculty of Computer Science" required>
+                </div>
+                <div class="field">
+                  <label for="welcome-matric">Matric number</label>
+                  <input id="welcome-matric" name="matric" maxlength="20" placeholder="e.g. 23104567" required>
+                  <p class="field-hint">Your name, faculty, and matric number are saved in a local text file so you can skip sign up next time.</p>
                 </div>
                 <button class="button button-primary" type="submit">
                   Explore HopIn <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
@@ -604,8 +634,10 @@
                 <div class="route-line" aria-hidden="true"><span class="route-dot"></span><span class="route-dot end"></span></div>
                 <div><div class="route-stop"><p class="route-label">Pickup</p><p class="route-place" id="detail-pickup"></p></div><div class="route-stop"><p class="route-label">Destination</p><p class="route-place" id="detail-destination"></p></div></div>
               </div>
-              <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · HopIn profile</span></div></div>
+              <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · HopIn profile</span><span class="driver-note" id="detail-driver-faculty" hidden></span><span class="driver-note" id="detail-driver-matric" hidden></span></div></div>
+              <div class="notice" id="rider-identity" hidden><strong>Verify before you ride:</strong> <span id="rider-identity-text"></span></div>
               <div class="notice" id="detail-note" hidden></div>
+              <div class="notice" id="ride-closed" hidden><strong>This ride offer is closed.</strong> The rider has picked up their passenger and is no longer accepting seat requests.</div>
               <div class="detail-facts">
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup time</span><strong id="detail-time"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg></span><div><span>Open seats</span><strong id="detail-seat-count"></strong></div></div>
@@ -613,51 +645,71 @@
               </div>
             </article>
             <aside class="detail-side">
-              <div class="map-placeholder" aria-label="Illustrative map preview, not a navigation map" role="img"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></div>
-              <div class="notice">This is illustrative preview data. Seat requests, driver contact, and live navigation are not connected.</div>
-              <button class="button button-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg> Request a seat</button>
+              <div class="route-map" id="route-map" role="img" aria-label="Illustrated route from pickup to destination">
+                <svg viewBox="0 0 300 190" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                  <!-- Decorative street grid behind the route -->
+                  <g class="map-grid">
+                    <path d="M0 48 H300 M0 96 H300 M0 144 H300 M60 0 V190 M130 0 V190 M210 0 V190"/>
+                  </g>
+                  <!-- Route path drawn from A to B (points set by updateRouteMap) -->
+                  <path id="route-map-path" class="map-route" d="" fill="none"/>
+                  <circle id="route-map-rider" class="map-rider-dot" r="5"/>
+                  <g id="route-map-pin-a" class="map-pin">
+                    <circle r="7" class="map-pin-dot"/><text y="4" text-anchor="middle" class="map-pin-label">A</text>
+                  </g>
+                  <g id="route-map-pin-b" class="map-pin end">
+                    <circle r="7" class="map-pin-dot"/><text y="4" text-anchor="middle" class="map-pin-label">B</text>
+                  </g>
+                </svg>
+                <div class="route-map-caption">
+                  <span><span class="route-dot"></span><strong id="route-map-a">—</strong></span>
+                  <span class="map-rider-note" id="route-map-rider-note">—</span>
+                  <span><span class="route-dot end"></span><strong id="route-map-b">—</strong></span>
+                </div>
+              </div>
+              <div class="notice">Seat requests and messages are saved by the Java backend and shown to the rider.</div>
+              <div class="field" id="request-seat-field">
+                <label for="request-message">Message to the rider</label>
+                <textarea id="request-message" maxlength="220" placeholder="Hi! Could I grab a seat for this trip?"></textarea>
+                <p class="field-hint">Your request opens a chat with the rider in Messages.</p>
+              </div>
+              <button class="button button-primary" type="button" id="request-seat-button"><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg> Request a seat</button>
+              <button class="button button-outline" type="button" id="close-ride-button" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Close offer (passenger picked up)</button>
+              <p class="field-hint" id="request-status" role="status" aria-live="polite"></p>
             </aside>
           </div>
         </section>
 
         <section class="screen" id="screen-messages" aria-labelledby="messages-title">
-          <div class="page-heading"><div><p class="eyebrow">Keep in touch</p><h1 id="messages-title">Messages</h1><p class="subheading">Your ride conversations will appear here.</p></div></div>
-          <div class="section-heading" style="margin-top:0"><div><h2>Recent conversations</h2><p>Example messages for the interface preview.</p></div></div>
-          <div class="message-list">
-            <button class="conversation" type="button" data-action="open-chat" data-person="Nadia">
-              <span class="avatar amber">NA</span><span class="conversation-main"><span class="conversation-head"><strong>Nadia A.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Hi, is the pickup point near the main entrance?</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
-            </button>
-            <button class="conversation" type="button" data-action="open-chat" data-person="Amir">
-              <span class="avatar blue">AM</span><span class="conversation-main"><span class="conversation-head"><strong>Amir M.</strong><span class="conversation-time">Example</span></span><span class="conversation-preview">Thanks for sharing the ride details.</span></span><svg class="icon conversation-chevron" aria-hidden="true"><use href="#i-arrow"/></svg>
-            </button>
-          </div>
-          <div class="tip-card"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h3>Messaging is not connected</h3><p>These are sample conversations only. Messages won’t be sent or stored in this UI preview.</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">Keep in touch</p><h1 id="messages-title">Messages</h1><p class="subheading">Chat with riders and passengers about your trips.</p></div></div>
+          <p class="field-hint" id="messages-status" role="status" aria-live="polite"></p>
+          <div class="section-heading" style="margin-top:0"><div><h2>Seat requests for your rides</h2><p>Passengers who asked you for a seat.</p></div></div>
+          <div class="message-list" id="request-list"></div>
+          <div class="section-heading"><div><h2>Recent conversations</h2><p>Message threads started by seat requests.</p></div></div>
+          <div class="message-list" id="conversation-list"></div>
+          <div class="tip-card"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><div><h3>Agree on the details</h3><p>Confirm the pickup point and time in chat before travelling together.</p></div></div>
         </section>
 
         <section class="screen" id="screen-chat" aria-labelledby="chat-title">
           <button class="back-link" type="button" data-action="back-to-messages"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> All messages</button>
-          <div class="page-heading"><div><p class="eyebrow">Example conversation</p><h1 id="chat-title">Chat</h1></div></div>
+          <div class="page-heading"><div><p class="eyebrow">Conversation</p><h1 id="chat-title">Chat</h1></div></div>
           <div class="card chat-shell">
-            <div class="chat-head"><span class="avatar amber" id="chat-avatar">NA</span><div><strong id="chat-person">Nadia A.</strong><div class="driver-note">Sample conversation</div></div><button class="icon-button" type="button" aria-label="Open profile" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
-            <div class="chat-messages" aria-label="Example messages">
-              <span class="chat-day">Example chat</span>
-              <div class="bubble" id="chat-incoming">Hi, is the pickup point near the main entrance?<small>Example message</small></div>
-              <div class="bubble mine">Yes, the example pickup is UM Central.<small>Example message</small></div>
-              <div class="bubble">Thanks for clarifying. I’ll look for the ride details.<small>Example message</small></div>
-            </div>
-            <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" placeholder="Messaging is not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+            <div class="chat-head"><span class="avatar amber" id="chat-avatar">UM</span><div><strong id="chat-person">Rider</strong><div class="driver-note" id="chat-subtitle">Chat</div></div><button class="icon-button" type="button" aria-label="Open profile" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
+            <div class="chat-messages" id="chat-messages" aria-label="Messages"></div>
+            <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" placeholder="Type a message" autocomplete="off"><button class="button button-primary" type="submit" aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
           </div>
-          <p class="field-hint" style="margin-top:10px">Chat is a visual example. Messages are not sent or saved.</p>
+          <p class="field-hint" id="chat-status" role="status" aria-live="polite" style="margin-top:10px"></p>
         </section>
 
         <section class="screen" id="screen-profile" aria-labelledby="profile-title">
           <div class="page-heading"><div><p class="eyebrow">Your HopIn space</p><h1 id="profile-title">Your profile</h1><p class="subheading">A little context helps campus riders recognize you.</p></div><span class="preview-note">Saved locally</span></div>
           <div class="profile-grid">
             <form class="card profile-form" id="profile-form">
-              <div class="profile-intro"><span class="avatar large" data-avatar>UM</span><div><h2 data-display-name>UM student</h2><p>University of Malaya community</p></div></div>
+              <div class="profile-intro"><span class="avatar large" data-avatar>UM</span><div><h2 data-display-name>UM student</h2><p data-display-faculty>University of Malaya community</p></div></div>
               <div class="field-grid">
                 <div class="field"><label for="profile-name">Display name</label><input id="profile-name" name="name" autocomplete="name" maxlength="32" placeholder="Your name" required></div>
-                <div class="field"><label for="profile-faculty">Faculty / community</label><input id="profile-faculty" name="faculty" placeholder="Optional"></div>
+                <div class="field"><label for="profile-faculty">Faculty / community</label><input id="profile-faculty" name="faculty" autocomplete="organization" maxlength="60" placeholder="e.g. Faculty of Computer Science" required></div>
+                <div class="field"><label for="profile-matric">Matric number</label><input id="profile-matric" name="matric" maxlength="20" placeholder="e.g. 23104567" required></div>
                 <div class="field full"><label for="profile-bio">About you</label><textarea id="profile-bio" name="bio" maxlength="180" placeholder="Add a short introduction (optional)."></textarea></div>
               </div>
               <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
@@ -667,8 +719,8 @@
             </form>
             <aside>
               <div class="stat-grid">
-                <div class="stat"><strong>—</strong><span>Rides shared<br>Data not connected</span></div>
-                <div class="stat"><strong>—</strong><span>Trips joined<br>Data not connected</span></div>
+                <div class="stat"><strong id="stat-shared">0</strong><span>Rides shared<br>as a rider</span></div>
+                <div class="stat"><strong id="stat-joined">0</strong><span>Trips joined<br>seat requests sent</span></div>
               </div>
               <div class="card" style="margin-top:12px"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><h3 style="margin-top:12px">Ride with respect</h3><p class="field-hint" style="margin-top:7px">Be clear about your plans, agree on pickup details, and treat every passenger with care.</p></div>
             </aside>
@@ -676,27 +728,26 @@
         </section>
 
         <section class="screen" id="screen-assistant" aria-labelledby="assistant-title">
-          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Explore common commute questions and ride search ideas.</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Ask anything — the assistant searches live rides and answers commute questions.</p></div></div>
           <div class="assistant-hero">
             <svg class="icon hero-spark" aria-hidden="true"><use href="#i-spark"/></svg>
             <p class="eyebrow">HopIn assistant</p>
             <h2>What can I help you figure out?</h2>
-            <p>Try a sample question below. Answers and AI search are not connected in this preview.</p>
+            <p>Ask about rides, seat requests, luggage, cost splitting, or greener travel. Try a sample question below.</p>
           </div>
-          <div class="section-heading"><div><h2>Try asking</h2><p>Example prompts from the commute assistant.</p></div></div>
-          <div class="prompt-grid">
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Help me think about finding a ride to campus</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</div>
+          <div class="section-heading"><div><h2>Try asking</h2><p>Tap a prompt to send it to the assistant.</p></div></div>
+          <div class="prompt-grid" id="prompt-grid">
+            <button class="prompt" type="button" data-ask="Find a ride"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Find a ride</button>
+            <button class="prompt" type="button" data-ask="How can carpooling help reduce solo trips?"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</button>
+            <button class="prompt" type="button" data-ask="What pickup details should I confirm?"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</button>
+            <button class="prompt" type="button" data-ask="How do I request a seat?"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>How do I request a seat?</button>
           </div>
-          <form class="assistant-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" placeholder="Assistant responses are not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
-          <div class="section-heading"><div><h2>Quick commute notes</h2><p>General reminders, not live travel advice.</p></div></div>
-          <div class="faq-list">
-            <details class="faq-item"><summary>What should I confirm before joining a ride?</summary><p>Confirm the pickup point, time, destination, seat availability, and any contribution directly with the driver before making plans.</p></details>
-            <details class="faq-item"><summary>What makes a useful ride post?</summary><p>Include a clear pickup point, destination, departure time, vehicle type, available seats, and any luggage limitations.</p></details>
-            <details class="faq-item"><summary>Can I book a seat?</summary><p>Seat requests, chat, and booking are not connected yet. Ride posts and profiles are saved locally by the Java backend.</p></details>
+          <div class="card chat-shell" style="margin-top:14px">
+            <div class="chat-head"><span class="avatar" style="background:#fff0d6;color:#82551c;border-color:#efdcbb">AI</span><div><strong>HopIn assistant</strong><div class="driver-note">Answers from your live ride data</div></div></div>
+            <div class="chat-messages" id="assistant-messages" aria-label="Assistant conversation"></div>
+            <form class="chat-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" placeholder="Ask the assistant anything…" autocomplete="off"><button class="button button-primary" type="submit" aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
           </div>
+          <p class="field-hint" id="assistant-status" role="status" aria-live="polite" style="margin-top:10px"></p>
         </section>
       </main>
     </div>
@@ -712,11 +763,14 @@
   <script>
     (() => {
       let rides = [];
-      const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
-      let activeFilter = "all";
+      const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];      let activeFilter = "all";
       let selectedRide = null;
       let previousScreen = "rides";
       let displayName = "";
+      let facultyName = "";
+      let matricNumber = "";
+      let chatPartner = "";
+      let notificationsOpen = false;
 
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
@@ -724,16 +778,30 @@
       // In-memory backend used when the HTML is previewed in a regular browser,
       // where no Android Activity has attached window.HopIn.
       const mockHopIn = (() => {
-        let profile = { name: "" };
+        let profile = { name: "", faculty: "", matric: "" };
         const rideList = [];
+        const messages = [];
+        const requests = [];
+        const notifications = [];
+        let unread = 0;
         const ok = (json) => JSON.stringify(json);
+        const initialsOf = (name) => String(name).trim().split(/\s+/).slice(0, 2)
+          .map((part) => part.charAt(0).toUpperCase()).join("");
+        const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
         return {
           getProfileJson: () => ok(profile),
-          saveProfile: (rawName) => {
+          saveProfile: (rawName, rawFaculty, rawMatric) => {
             const name = String(rawName || "").trim();
             if (!name) return ok({ error: "Name is required." });
             if (name.length > 32) return ok({ error: "Name is too long." });
+            const faculty = String(rawFaculty || "").trim().slice(0, 60);
+            const matric = String(rawMatric || "").trim();
+            if (!matric) return ok({ error: "Matric number is required." });
+            if (matric.length > 20) return ok({ error: "Matric number is too long." });
+            if (!/^[A-Za-z0-9/-]+$/.test(matric)) return ok({ error: "Matric number can only contain letters, digits, dashes, and slashes." });
             profile.name = name;
+            profile.faculty = faculty;
+            profile.matric = matric;
             return ok(profile);
           },
           getRidesJson: () => ok(rideList),
@@ -749,15 +817,117 @@
               date: String(date || ""), time: String(time || ""),
               seats: parseInt(seats, 10) || 1,
               driver: profile.name,
-              initials: profile.name.trim().split(/\s+/).slice(0, 2)
-                .map((part) => part.charAt(0).toUpperCase()).join(""),
+              driverFaculty: profile.faculty || "",
+              driverMatric: profile.matric || "",
+              initials: initialsOf(profile.name),
               vehicleInfo: String(vehicle || "car"),
               replies: 0,
               luggage: luggage ? "Room available" : "Not available",
-              note: String(note || "")
+              note: String(note || ""),
+              closed: false
             };
             rideList.push(ride);
             return ok(ride);
+          },
+          requestSeatJson: (rideId, text) => {
+            if (!profile.name) return ok({ error: "Create a profile first." });
+            const ride = rideList.find((item) => String(item.id) === String(rideId));
+            if (!ride) return ok({ error: "That ride no longer exists." });
+            if (ride.closed) return ok({ error: "This ride offer has been closed by the rider and is no longer accepting requests." });
+            if (ride.driver === profile.name) return ok({ error: "You cannot request a seat on your own ride." });
+            if (!String(text || "").trim()) return ok({ error: "Request message is required." });
+            requests.push({ passenger: profile.name, initials: initialsOf(profile.name), rideId: ride.id,
+              rideLabel: `${ride.pickup} to ${ride.destination}`, message: String(text).trim(), time: stamp() });
+            messages.push({ rideId: ride.id, sender: profile.name, recipient: ride.driver,
+              text: `[Seat request] ${String(text).trim()}`, time: stamp() });
+            notifications.push({ type: "seat", from: profile.name, rideId: ride.id, time: stamp(), read: false });
+            unread++;
+            return ok({ passenger: profile.name, driver: ride.driver, rideId: ride.id, unread });
+          },
+          closeRideJson: (rideId) => {
+            if (!profile.name) return ok({ error: "Create a profile first." });
+            const ride = rideList.find((item) => String(item.id) === String(rideId));
+            if (!ride) return ok({ error: "That ride no longer exists." });
+            if (ride.driver !== profile.name) return ok({ error: "Only the rider who posted this ride can close it." });
+            ride.closed = true;
+            return ok({ ok: true, id: ride.id });
+          },
+          getNotificationsJson: () => ok(notifications),
+          markNotificationsReadJson: () => { unread = 0; return ok({ ok: true }); },
+          getStatsJson: () => ok({
+            shared: profile.name ? rideList.filter((ride) => ride.driver === profile.name).length : 0,
+            joined: profile.name ? requests.filter((request) => request.passenger === profile.name).length : 0
+          }),
+          getSeatRequestsJson: () => ok(requests.filter((item) => item && rideList.some((ride) =>
+            ride.driver === profile.name && String(ride.id) === String(item.rideId)))),
+          getConversationsJson: () => {
+            const seen = [];
+            for (const message of messages) {
+              if (message.sender !== profile.name && message.recipient !== profile.name) continue;
+              const partner = message.sender === profile.name ? message.recipient : message.sender;
+              let entry = seen.find((item) => item.person === partner && String(item.rideId) === String(message.rideId));
+              if (!entry) {
+                entry = { person: partner, initials: initialsOf(partner), rideId: message.rideId,
+                  preview: message.text, time: message.time, unread: 0 };
+                seen.push(entry);
+              }
+              entry.preview = message.text;
+              entry.time = message.time;
+              if (message.recipient === profile.name) entry.unread++;
+            }
+            return ok(seen);
+          },
+          getMessagesJson: (partner) => ok(messages.filter((item) =>
+            (item.sender === profile.name && item.recipient === partner) ||
+            (item.sender === partner && item.recipient === profile.name))
+            .map((item) => ({ mine: item.sender === profile.name, text: item.text, time: item.time }))),
+          sendMessageJson: (recipient, text) => {
+            if (!profile.name) return ok({ error: "Create a profile first." });
+            if (!String(text || "").trim()) return ok({ error: "Message is required." });
+            messages.push({ rideId: 0, sender: profile.name, recipient,
+              text: String(text).trim(), time: stamp() });
+            notifications.push({ type: "message", from: profile.name, rideId: "", time: stamp(), read: false });
+            return ok({ mine: true, text: String(text).trim(), time: stamp() });
+          },
+          askAssistantJson: (question) => {
+            const text = String(question || "").trim().toLowerCase();
+            if (!text) return ok({ answer: "Type a question and I'll do my best!" });
+            // Simple mock answers so the browser preview also responds.
+            if (/\bfind\b|\bsearch\b|ride to|ride from|any ride|going to|need a ride|available ride/.test(text)) {
+              const direction = text.match(/\b(?:to|from|towards|going to)\s+([a-z0-9' ]+)/);
+              const available = rideList.filter((ride) => ride.seats >= 1 && !ride.closed);
+              let matches = available;
+              if (direction) {
+                const place = direction[1].trim().split(/\s+/)[0];
+                matches = available.filter((ride) =>
+                  `${ride.pickup} ${ride.destination}`.toLowerCase().includes(place));
+                if (!matches.length)
+                  return ok({ answer: `I couldn't find any ride mentioning "${place}". Post one from "Offer a ride", or try another place name.` });
+              }
+              if (!matches.length) return ok({ answer: "Every ride is fully booked right now. Be the first to add one - use \"Offer a ride\" to share your trip!" });
+              const title = direction ? "I found " + matches.length + (matches.length === 1 ? " ride" : " rides") + " matching your search:"
+                : "Here are all the rides with seats still available:";
+              return ok({ answer: title + "\n" +
+                matches.slice(0, 6).map((ride) => `• ${ride.pickup} → ${ride.destination} | ${ride.date} ${ride.time} | ${ride.seats} seat(s) | driver: ${ride.driver}`).join("\n") +
+                "\n[OPEN_FIND_RIDE]" });
+            }
+            if (text.includes("confirm") || text.includes("pickup detail") || text.includes("check before"))
+              return ok({ answer: "Before joining a ride, confirm the exact pickup point and time in chat, and check the rider's faculty and matric number on the ride details page - they should match the rider's student card." });
+            if (text.includes("safe") || text.includes("safety") || text.includes("stranger") ||
+                text.includes("danger") || text.includes("scam") || text.includes("emergency"))
+              return ok({ answer: "A few good habits: agree on the exact pickup point and time in chat, check the rider's name and vehicle details on the ride card, share your trip plan with a friend, and meet in public, well-lit campus spots. Be clear about any cost contribution before the trip." });
+            if (text.includes("carpool") || text.includes("solo") || text.includes("co2") ||
+                text.includes("carbon") || text.includes("green") || text.includes("environment") || text.includes("eco"))
+              return ok({ answer: "Carpooling reduces solo trips directly: every seat you fill is one fewer car on the road. If four students share one ride instead of driving separately, that removes three solo trips and roughly 5 kg of CO2 from a 10 km commute - plus less traffic and parking demand around campus." });
+            if (text.includes("seat") && (text.includes("request") || text.includes("book") || text.includes("join")))
+              return ok({ answer: 'To request a seat: open "Find a ride", tap the arrow on any ride card, then press "Request a seat" and write a short message. The rider gets a notification instantly and a chat opens in Messages.' });
+            if (text.includes("luggage") || text.includes("bag"))
+              return ok({ answer: 'Car rides can offer luggage room; motorcycle rides never allow luggage and take one passenger. Check the "Luggage" row on the ride details page.' });
+            if (text.includes("hello") || text.includes("hi ") || text === "hi")
+              return ok({ answer: `Hello${profile.name ? ", " + profile.name : ""}! Ask me to find a ride, or about seat requests, messaging, luggage, or greener travel.` });
+            if (text.includes("thank"))
+              return ok({ answer: "You're welcome! Happy to help whenever you need." });
+            return ok({ answer: "I'm not sure I caught that. Try \"find a ride to KL Sentral\", or ask about seat requests, messaging, luggage, or carpooling tips." });
           }
         };
       })();
@@ -815,6 +985,7 @@
                 <span class="meta-item">${icon("clock")}${escapeHtml(ride.time)}</span>
                 <span class="meta-item">${icon("seat")}${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}</span>
                 <span class="meta-item">${icon("message")}${ride.replies} ${ride.replies === 1 ? "reply" : "replies"}</span>
+                ${ride.closed ? `<span class="tag" style="background:#fae9e9;color:#895052">Closed</span>` : ""}
               </div>
             </div>
             <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
@@ -827,6 +998,211 @@
         if (!Array.isArray(loadedRides)) throw new Error("The Java backend returned an invalid ride list.");
         rides = loadedRides;
         renderRides();
+      }
+
+      // Passenger submits a seat request: the backend notifies the rider and
+      // opens a chat thread, then the app jumps to that conversation.
+      function requestSeat() {
+        if (!selectedRide) return;
+        const status = document.getElementById("request-status");
+        const text = document.getElementById("request-message").value.trim();
+        try {
+          const result = callBackend("requestSeatJson", selectedRide.id, text || `Hi! Could I get a seat from ${selectedRide.pickup}?`);
+          status.textContent = `Seat request sent to ${result.driver}. Continue the chat below.`;
+          document.getElementById("request-message").value = "";
+          loadRides();
+          openChat(result.driver, `Ride: ${selectedRide.pickup} to ${selectedRide.destination}`);
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      }
+
+      // Renders the rider's inbox of incoming seat requests.
+      function loadSeatRequests() {
+        const list = document.getElementById("request-list");
+        const requests = callBackend("getSeatRequestsJson");
+        if (!Array.isArray(requests) || !requests.length) {
+          list.innerHTML = `<div class="empty-state"><strong>No seat requests yet.</strong><p>When a passenger requests a seat on your ride, it appears here.</p></div>`;
+          return;
+        }
+        list.innerHTML = requests.map((request) => `
+          <button class="conversation" type="button" data-action="open-chat" data-person="${escapeHtml(request.passenger)}" data-subtitle="Requested seat on: ${escapeHtml(request.rideLabel)}">
+            <span class="avatar">${escapeHtml(request.initials)}</span>
+            <span class="conversation-main">
+              <span class="conversation-head"><strong>${escapeHtml(request.passenger)}</strong><span class="conversation-time">${escapeHtml(request.time)}</span></span>
+              <span class="conversation-preview">Seat request on ${escapeHtml(request.rideLabel)}: ${escapeHtml(request.message)}</span>
+            </span>
+            ${icon("arrow")}
+          </button>`).join("");
+      }
+
+      // Renders all chat threads the signed-in user takes part in.
+      function loadConversations() {
+        const list = document.getElementById("conversation-list");
+        const conversations = callBackend("getConversationsJson");
+        if (!Array.isArray(conversations) || !conversations.length) {
+          list.innerHTML = `<div class="empty-state"><strong>No conversations yet.</strong><p>Request a seat on a ride to start chatting with its rider.</p></div>`;
+          return;
+        }
+        list.innerHTML = conversations.map((conversation) => `
+          <button class="conversation" type="button" data-action="open-chat" data-person="${escapeHtml(conversation.person)}">
+            <span class="avatar blue">${escapeHtml(conversation.initials)}</span>
+            <span class="conversation-main">
+              <span class="conversation-head"><strong>${escapeHtml(conversation.person)}</strong><span class="conversation-time">${escapeHtml(conversation.time)}</span></span>
+              <span class="conversation-preview">${escapeHtml(conversation.preview)}</span>
+            </span>
+            ${conversation.unread ? `<span class="tag" style="background:var(--gold-light);color:var(--gold)">${conversation.unread} new</span>` : ""}
+            ${icon("arrow")}
+          </button>`).join("");
+      }
+
+      // Opens a chat with another user and renders the stored history.
+      function openChat(person, subtitle = "Chat") {
+        chatPartner = person;
+        document.getElementById("chat-person").textContent = person;
+        document.getElementById("chat-avatar").textContent =
+          person.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
+        document.getElementById("chat-subtitle").textContent = subtitle;
+        document.getElementById("chat-status").textContent = "";
+        previousScreen = "messages";
+        setScreen("chat");
+        renderChat();
+      }
+
+      function renderChat() {
+        const container = document.getElementById("chat-messages");
+        try {
+          const messages = callBackend("getMessagesJson", chatPartner);
+          container.innerHTML = messages.length ? messages.map((message) => `
+            <div class="bubble${message.mine ? " mine" : ""}">${escapeHtml(message.text)}<small>${escapeHtml(message.time)}</small></div>`).join("")
+            : `<span class="chat-day">No messages yet — say hello!</span>`;
+        } catch (error) {
+          container.innerHTML = `<span class="chat-day">${escapeHtml(error.message)}</span>`;
+        }
+        container.scrollTop = container.scrollHeight;
+      }
+
+      // Builds the illustrated route map on the detail screen. No online map
+      // service is used: the two location names are hashed into fixed points on
+      // the canvas, so the same places always produce the same shaped route.
+      function updateRouteMap(ride) {
+        const pins = { a: document.getElementById("route-map-pin-a"), b: document.getElementById("route-map-pin-b") };
+        const path = document.getElementById("route-map-path");
+        const rider = document.getElementById("route-map-rider");
+        if (!pins.a) return;
+
+        // Hash each name to a stable position inside the map with a margin.
+        const pointFor = (name, salt) => {
+          let hash = 7;
+          const text = (name + salt).toLowerCase();
+          for (let index = 0; index < text.length; index++) {
+            hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+          }
+          return { x: 34 + (hash % 233), y: 30 + ((hash >> 8) % 131) };
+        };
+        const pointA = pointFor(ride.pickup, "a");
+        const pointB = pointFor(ride.destination, "b");
+
+        // Curved route through a midpoint nudged toward the upper-right.
+        const midX = Math.round((pointA.x + pointB.x) / 2 + 18);
+        const midY = Math.round((pointA.y + pointB.y) / 2 - 24);
+        path.setAttribute("d", `M ${pointA.x} ${pointA.y} Q ${midX} ${midY} ${pointB.x} ${pointB.y}`);
+
+        // Place the pins and label them with the entered location names.
+        pins.a.setAttribute("transform", `translate(${pointA.x} ${pointA.y})`);
+        pins.b.setAttribute("transform", `translate(${pointB.x} ${pointB.y})`);
+        document.getElementById("route-map-a").textContent = ride.pickup;
+        document.getElementById("route-map-b").textContent = ride.destination;
+
+        // The rider starts near point A (the pickup point they entered).
+        const riderX = Math.round(pointA.x + (pointB.x - pointA.x) * 0.12);
+        const riderY = Math.round(pointA.y + (pointB.y - pointA.y) * 0.12 - 8);
+        rider.setAttribute("cx", riderX);
+        rider.setAttribute("cy", riderY);
+        document.getElementById("route-map-rider-note").textContent =
+          `${ride.driver} is near ${ride.pickup} at ${ride.time}`;
+      }
+
+      // Profile statistics: rides shared and trips joined (seat requests sent).
+      function loadStats() {
+        const stats = callBackend("getStatsJson");
+        document.getElementById("stat-shared").textContent = String(stats.shared);
+        document.getElementById("stat-joined").textContent = String(stats.joined);
+      }
+
+      // Notification bell: unread count, panel content, and mark-as-read.
+      function refreshNotifications(open = notificationsOpen) {
+        notificationsOpen = open;
+        const badge = document.getElementById("bell-badge");
+        const panel = document.getElementById("bell-panel");
+        const items = document.getElementById("bell-items");
+        let notifications = [];
+        try { notifications = callBackend("getNotificationsJson"); } catch (error) { return; }
+        const unreadList = notifications.filter((item) => !item.read);
+        badge.textContent = String(unreadList.length);
+        badge.hidden = unreadList.length === 0;
+        panel.hidden = !open;
+        if (!notifications.length) {
+          items.innerHTML = `<p class="field-hint">No notifications yet.</p>`;
+          return;
+        }
+        items.innerHTML = notifications.slice().reverse().map((item) => {
+          const label = item.type === "seat"
+            ? `<strong>${escapeHtml(item.from)}</strong> requested a seat on ride #${escapeHtml(item.rideId)}`
+            : `<strong>${escapeHtml(item.from)}</strong> sent you a message`;
+          const style = item.read ? "opacity:.55" : "";
+          return `<div class="notice" style="${style}"><div>${label}</div><span class="conversation-time">${escapeHtml(item.time)}</span></div>`;
+        }).join("");
+        if (unreadList.length) callBackend("markNotificationsReadJson");
+      }
+
+      // Ask HopIn: renders the question and the engine's answer in the chat panel.
+      function askAssistant(question) {
+        const text = String(question || "").trim();
+        if (!text) return;
+        const container = document.getElementById("assistant-messages");
+        const addBubble = (content, mine) => {
+          const bubble = document.createElement("div");
+          bubble.className = `bubble${mine ? " mine" : ""}`;
+          // Answers can contain multi-line ride lists, so keep line breaks.
+          bubble.style.whiteSpace = "pre-wrap";
+          bubble.textContent = content;
+          container.appendChild(bubble);
+          container.scrollTop = container.scrollHeight;
+          return bubble;
+        };
+        addBubble(text, true);
+        document.getElementById("assistant-input").value = "";
+        let answer;
+        try {
+          answer = callBackend("askAssistantJson", text).answer;
+        } catch (error) {
+          answer = error.message;
+        }
+        // Ride-list answers end with [OPEN_FIND_RIDE]: turn it into a button
+        // that jumps to the Find a ride screen with every available ride listed.
+        const sentinel = "[OPEN_FIND_RIDE]";
+        if (answer.includes(sentinel)) {
+          answer = answer.replace(sentinel, "").trimEnd();
+          const bubble = addBubble(answer, false);
+          const jump = document.createElement("button");
+          jump.type = "button";
+          jump.className = "button button-soft";
+          jump.style.marginTop = "9px";
+          jump.textContent = "Open Find a ride";
+          jump.addEventListener("click", () => {
+            loadRides();
+            document.getElementById("ride-search").value = "";
+            activeFilter = "all";
+            document.querySelectorAll("[data-filter]").forEach((chip) =>
+              chip.setAttribute("aria-pressed", String(chip.dataset.filter === "all")));
+            setScreen("rides");
+          });
+          bubble.appendChild(document.createElement("br"));
+          bubble.appendChild(jump);
+        } else {
+          addBubble(answer, false);
+        }
       }
 
       // Keep screen visibility, navigation state, and the browser URL in sync.
@@ -846,6 +1222,23 @@
         });
         if (push && history.state?.screen !== name) history.pushState({ screen: name }, "", `#${name}`);
         if (name === "detail") fillDetail();
+        if (name === "messages") {
+          try {
+            loadSeatRequests();
+            loadConversations();
+          } catch (error) {
+            document.getElementById("messages-status").textContent = error.message;
+          }
+        }
+        if (name === "profile") {
+          try {
+            loadStats();
+          } catch (error) {
+            document.getElementById("stat-shared").textContent = "0";
+            document.getElementById("stat-joined").textContent = "0";
+          }
+        }
+        if (name !== "chat" && notificationsOpen) refreshNotifications(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -860,21 +1253,54 @@
         document.getElementById("detail-destination").textContent = ride.destination;
         document.getElementById("detail-driver-name").textContent = ride.driver;
         document.getElementById("detail-avatar").textContent = ride.initials;
+        // Rider identity details for passenger safety: faculty + matric number.
+        const faculty = document.getElementById("detail-driver-faculty");
+        const matric = document.getElementById("detail-driver-matric");
+        faculty.textContent = ride.driverFaculty ? `Faculty: ${ride.driverFaculty}` : "";
+        matric.textContent = ride.driverMatric ? `Matric no: ${ride.driverMatric}` : "";
+        faculty.hidden = !ride.driverFaculty;
+        matric.hidden = !ride.driverMatric;
+        const identity = document.getElementById("rider-identity");
+        if (ride.driverFaculty || ride.driverMatric) {
+          document.getElementById("rider-identity-text").textContent =
+            `${ride.driver}${ride.driverFaculty ? ` · ${ride.driverFaculty}` : ""}${ride.driverMatric ? ` · Matric ${ride.driverMatric}` : ""}. Confirm these details match the rider's student card before travelling.`;
+          identity.hidden = false;
+        } else {
+          identity.hidden = true;
+        }
         document.getElementById("detail-time").textContent = ride.time;
         document.getElementById("detail-seat-count").textContent = String(ride.seats);
         document.getElementById("detail-luggage").textContent = ride.luggage;
         const note = document.getElementById("detail-note");
         note.textContent = ride.note;
         note.hidden = !ride.note;
+        updateRouteMap(ride);
+        // Closed rides: passengers see a banner and cannot request a seat;
+        // the rider gets a Close offer button once the passenger is picked up.
+        const isOwnRide = displayName && ride.driver === displayName;
+        const closedBanner = document.getElementById("ride-closed");
+        closedBanner.hidden = !ride.closed;
+        const requestButton = document.getElementById("request-seat-button");
+        const requestField = document.getElementById("request-seat-field");
+        const closeButton = document.getElementById("close-ride-button");
+        const unavailable = ride.closed || ride.seats < 1;
+        requestButton.disabled = unavailable;
+        requestField.style.opacity = unavailable ? ".55" : "1";
+        closeButton.hidden = !isOwnRide || ride.closed;
       }
 
-      // Keep the saved profile name and initials consistent throughout the page.
-      function updateName(value) {
+      // Keep the saved profile name, faculty, matric number, and initials consistent.
+      function updateName(value, faculty = "", matric = "") {
         displayName = value.trim().slice(0, 32);
+        facultyName = String(faculty || "").trim().slice(0, 60);
+        matricNumber = String(matric || "").trim().slice(0, 20);
         const shortName = displayName || "UM";
         document.querySelectorAll("[data-avatar]").forEach((element) => { element.textContent = displayName ? displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "UM"; });
         document.querySelectorAll("[data-display-name]").forEach((element) => { element.textContent = displayName || "UM student"; });
+        document.querySelectorAll("[data-display-faculty]").forEach((element) => { element.textContent = facultyName || "University of Malaya community"; });
         document.getElementById("profile-name").value = displayName;
+        document.getElementById("profile-faculty").value = facultyName;
+        document.getElementById("profile-matric").value = matricNumber;
         document.getElementById("profile-title").textContent = displayName ? `${shortName}'s profile` : "Your profile";
       }
 
@@ -884,14 +1310,16 @@
         if (!form.reportValidity()) return;
 
         const name = document.getElementById("welcome-name").value.trim();
+        const faculty = document.getElementById("welcome-faculty").value.trim();
+        const matric = document.getElementById("welcome-matric").value.trim();
         try {
-          callBackend("saveProfile", name);
+          callBackend("saveProfile", name, faculty, matric);
         } catch (error) {
           document.getElementById("signup-status").textContent = error.message;
           return;
         }
 
-        updateName(name);
+        updateName(name, faculty, matric);
         setScreen("rides");
         try {
           loadRides();
@@ -928,12 +1356,7 @@
         } else if (action === "back-to-messages") {
           setScreen("messages");
         } else if (action === "open-chat") {
-          const person = control.dataset.person;
-          document.getElementById("chat-person").textContent = `${person} ${person === "Nadia" ? "A." : "M."}`;
-          document.getElementById("chat-avatar").textContent = person === "Nadia" ? "NA" : "AM";
-          document.getElementById("chat-incoming").innerHTML = `${person === "Nadia" ? "Hi, is the pickup point near the main entrance?" : "Thanks for sharing the ride details."}<small>Example message</small>`;
-          previousScreen = "messages";
-          setScreen("chat");
+          openChat(control.dataset.person, control.dataset.subtitle || "Chat");
         }
       });
 
@@ -989,16 +1412,65 @@
         if (!form.reportValidity()) return;
 
         const name = document.getElementById("profile-name").value.trim();
+        const faculty = document.getElementById("profile-faculty").value.trim();
+        const matric = document.getElementById("profile-matric").value.trim();
         try {
-          callBackend("saveProfile", name);
-          updateName(name);
-          document.getElementById("profile-status").textContent = "Your display name has been saved.";
+          callBackend("saveProfile", name, faculty, matric);
+          updateName(name, faculty, matric);
+          document.getElementById("profile-status").textContent = "Your profile has been saved.";
         } catch (error) {
           document.getElementById("profile-status").textContent = error.message;
         }
       });
-      document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
-      document.getElementById("assistant-form").addEventListener("submit", (event) => event.preventDefault());
+      // Seat request button on the ride detail screen.
+      document.getElementById("request-seat-button").addEventListener("click", requestSeat);
+
+      // Rider closes their own offer after picking up the passenger.
+      document.getElementById("close-ride-button").addEventListener("click", () => {
+        if (!selectedRide) return;
+        const status = document.getElementById("request-status");
+        try {
+          callBackend("closeRideJson", selectedRide.id);
+          status.textContent = "Ride offer closed. It no longer accepts seat requests.";
+          loadRides();
+          setScreen("detail", false);
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      // Notification bell toggles the panel; clicking outside closes it.
+      document.getElementById("bell-button").addEventListener("click", () => refreshNotifications(!notificationsOpen));
+      document.addEventListener("click", (event) => {
+        if (notificationsOpen && !event.target.closest("#bell-panel") && !event.target.closest("#bell-button")) {
+          refreshNotifications(false);
+        }
+      });
+
+      // Sending a message in the chat thread.
+      document.getElementById("chat-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const input = document.getElementById("chat-input");
+        const text = input.value.trim();
+        if (!text || !chatPartner) return;
+        try {
+          callBackend("sendMessageJson", chatPartner, text);
+          input.value = "";
+          renderChat();
+          loadConversations();
+        } catch (error) {
+          document.getElementById("chat-status").textContent = error.message;
+        }
+      });
+
+      document.getElementById("assistant-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        askAssistant(document.getElementById("assistant-input").value);
+      });
+      document.getElementById("prompt-grid").addEventListener("click", (event) => {
+        const prompt = event.target.closest("[data-ask]");
+        if (prompt) askAssistant(prompt.dataset.ask);
+      });
       // Restore the selected screen when the user navigates browser history.
       window.addEventListener("popstate", (event) => {
         const requested = event.state?.screen || location.hash.slice(1) || "rides";
@@ -1008,8 +1480,9 @@
       function initializeApp() {
         try {
           const profile = callBackend("getProfileJson");
-          if (profile.name) updateName(profile.name);
+          if (profile.name) updateName(profile.name, profile.faculty, profile.matric);
           loadRides();
+          if (profile.name) refreshNotifications(false);
 
           if (profile.name) {
             const requested = location.hash.slice(1);

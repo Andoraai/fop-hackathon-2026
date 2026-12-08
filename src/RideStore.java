@@ -31,14 +31,25 @@ public class RideStore {
         return copy;
     }
 
+    // Locates a posted ride by id so seat requests can reference it; null when absent.
+    public synchronized RidePost findById(long id) {
+        for (int index = 0; index < count; index++) {
+            if (records[index].getId() == id) return records[index];
+        }
+        return null;
+    }
+
     public synchronized RidePost add(String vehicle, String pickup, String destination, String date, String time,
-            String seatValue, String driver, boolean luggage, String note)
+            String seatValue, String driver, String driverFaculty, String driverMatric,
+            boolean luggage, String note)
             throws IOException, InvalidRequestException {
         String cleanPickup = required(pickup, "Pickup point", 100);
         String cleanDestination = required(destination, "Destination", 100);
         String cleanDate = required(date, "Date", 10);
         String cleanTime = required(time, "Pickup time", 5);
         String cleanDriver = required(driver, "Driver name", 32);
+        String cleanFaculty = optional(driverFaculty, 60);
+        String cleanMatric = optional(driverMatric, 20);
         String cleanNote = optional(note, 220);
 
         try {
@@ -56,10 +67,10 @@ public class RideStore {
                 throw new InvalidRequestException("A car ride must have between 1 and 4 seats.");
             }
             ride = new CarRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanNote, seats, luggage);
+                    cleanDriver, cleanFaculty, cleanMatric, cleanNote, seats, luggage);
         } else if ("motorcycle".equals(vehicle)) {
             ride = new MotorcycleRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanNote);
+                    cleanDriver, cleanFaculty, cleanMatric, cleanNote);
         } else {
             throw new InvalidRequestException("Choose a supported vehicle type.");
         }
@@ -68,6 +79,20 @@ public class RideStore {
         records[count++] = ride;
         nextId++;
         return ride;
+    }
+
+    // Marks a ride closed (no more seat requests) and rewrites the file so the
+    // flag survives a restart. Only the ride's own driver may close it.
+    public synchronized void close(long id, String requester) throws IOException, InvalidRequestException {
+        RidePost ride = findById(id);
+        if (ride == null) throw new InvalidRequestException("That ride no longer exists.");
+        if (!ride.getDriver().equals(requester)) {
+            throw new InvalidRequestException("Only the rider who posted this ride can close it.");
+        }
+        if (!ride.isClosed()) {
+            ride.markClosed();
+            rewrite();
+        }
     }
 
     private void load() throws IOException {
@@ -94,7 +119,11 @@ public class RideStore {
 
     private RidePost fromRecord(String line) {
         String[] fields = line.split("\t", -1);
-        if (fields.length != 10) throw new IllegalArgumentException("Invalid field count.");
+        // 10 fields = legacy records before rider faculty/matric; 12 = before
+        // the closed flag; 13 = current format.
+        if (fields.length != 10 && fields.length != 12 && fields.length != 13) {
+            throw new IllegalArgumentException("Invalid field count.");
+        }
         long id = Long.parseLong(fields[0]);
         String vehicle = decode(fields[1]);
         String pickup = decode(fields[2]);
@@ -108,14 +137,22 @@ public class RideStore {
         }
         boolean luggage = Boolean.parseBoolean(fields[8]);
         String note = decode(fields[9]);
+        // Older records carry empty rider identity / closed fields.
+        String faculty = fields.length >= 12 ? decode(fields[10]) : "";
+        String matric = fields.length >= 12 ? decode(fields[11]) : "";
+        boolean closed = fields.length == 13 && "true".equals(fields[12]);
 
+        RidePost ride;
         if ("car".equals(vehicle) && seats >= 1 && seats <= 4) {
-            return new CarRide(id, pickup, destination, date, time, driver, note, seats, luggage);
+            ride = new CarRide(id, pickup, destination, date, time, driver, faculty, matric,
+                    note, seats, luggage);
+        } else if ("motorcycle".equals(vehicle) && seats == 1 && !luggage) {
+            ride = new MotorcycleRide(id, pickup, destination, date, time, driver, faculty, matric, note);
+        } else {
+            throw new IllegalArgumentException("Invalid vehicle or seat count.");
         }
-        if ("motorcycle".equals(vehicle) && seats == 1 && !luggage) {
-            return new MotorcycleRide(id, pickup, destination, date, time, driver, note);
-        }
-        throw new IllegalArgumentException("Invalid vehicle or seat count.");
+        if (closed) ride.markClosed();
+        return ride;
     }
 
     private void append(RidePost ride) throws IOException {
@@ -133,7 +170,10 @@ public class RideStore {
             Integer.toString(ride.getAvailableSeats()),
             ride.getDriver(),
             Boolean.toString(ride.hasLuggage()),
-            ride.getNote()
+            ride.getNote(),
+            ride.getDriverFaculty(),
+            ride.getDriverMatric(),
+            Boolean.toString(ride.isClosed())
         };
         // Encode each field so separators or line breaks cannot corrupt the text-file records.
         try (BufferedWriter writer = new BufferedWriter(
@@ -143,6 +183,40 @@ public class RideStore {
                 writer.write(URLEncoder.encode(fields[index], StandardCharsets.UTF_8));
             }
             writer.newLine();
+        }
+    }
+
+    // Rewrites the whole ride file so updated records (e.g. the closed flag)
+    // are persisted, instead of only appending.
+    private void rewrite() throws IOException {
+        File parent = file.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("Could not create the rides folder.");
+        }
+        try (BufferedWriter writer = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(file, false), StandardCharsets.UTF_8))) {
+            for (int index = 0; index < count; index++) {
+                String[] fields = {
+                    Long.toString(records[index].getId()),
+                    records[index].getVehicleType(),
+                    records[index].getPickup(),
+                    records[index].getDestination(),
+                    records[index].getDate(),
+                    records[index].getTime(),
+                    Integer.toString(records[index].getAvailableSeats()),
+                    records[index].getDriver(),
+                    Boolean.toString(records[index].hasLuggage()),
+                    records[index].getNote(),
+                    records[index].getDriverFaculty(),
+                    records[index].getDriverMatric(),
+                    Boolean.toString(records[index].isClosed())
+                };
+                for (int fieldIndex = 0; fieldIndex < fields.length; fieldIndex++) {
+                    if (fieldIndex > 0) writer.write('\t');
+                    writer.write(URLEncoder.encode(fields[fieldIndex], StandardCharsets.UTF_8));
+                }
+                writer.newLine();
+            }
         }
     }
 
