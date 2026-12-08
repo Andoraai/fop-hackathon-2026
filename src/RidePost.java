@@ -7,8 +7,9 @@ public abstract class RidePost {
     private final String time;
     private final String driver;
     private final String note;
-    protected final int seats;
+    protected int seats;
     protected final boolean luggage;
+    private String status;
 
     protected RidePost(long id, String pickup, String destination, String date, String time,
             String driver, String note, int seats, boolean luggage) {
@@ -21,6 +22,7 @@ public abstract class RidePost {
         this.note = note;
         this.seats = seats;
         this.luggage = luggage;
+        this.status = seats == 0 ? "FULL" : "AVAILABLE";
     }
 
     public long getId() { return id; }
@@ -30,7 +32,24 @@ public abstract class RidePost {
     public String getTime() { return time; }
     public String getDriver() { return driver; }
     public String getNote() { return note; }
+    public String getStatus() { return status; }
     public abstract String getVehicleType();
     public abstract int getAvailableSeats();
     public abstract boolean hasLuggage();
+
+    void bookSeat() throws InvalidRequestException {
+        if (seats <= 0) throw new InvalidRequestException("This ride is full.");
+        seats--;
+        status = seats == 0 ? "FULL" : "JOINED";
+    }
+
+    void restoreSeat() {
+        seats++;
+        status = "AVAILABLE";
+    }
+
+    void restoreState(int availableSeats, String savedStatus) {
+        seats = availableSeats;
+        status = savedStatus;
+    }
 }

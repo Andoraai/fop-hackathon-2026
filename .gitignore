@@ -1,8 +1,10 @@
 *.class
+.env
 target/
 build/
 dist/
 bin/
+src/data/
 nbproject/private/
 .github
 .vscode/

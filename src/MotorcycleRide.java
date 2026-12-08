@@ -7,9 +7,8 @@ public final class MotorcycleRide extends RidePost {
     @Override
     public String getVehicleType() { return "motorcycle"; }
 
-    // Motorcycle limits are enforced in Java even if a client sends different values.
     @Override
-    public int getAvailableSeats() { return 1; }
+    public int getAvailableSeats() { return seats; }
 
     @Override
     public boolean hasLuggage() { return false; }

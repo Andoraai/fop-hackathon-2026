@@ -210,6 +210,7 @@
     .tag { display: inline-flex; min-height: 27px; align-items: center; gap: 5px; padding: 0 9px; border-radius: 999px; color: var(--green-dark); background: var(--green-light); font-size: 10px; font-weight: 780; }
     .tag .icon { width: 14px; height: 14px; }
     .tag.muted { color: var(--ink-soft); background: #f0f3f0; }
+    .tag.joined { color: var(--green-dark); background: #d9efdf; }
     .tag.preview { color: #745323; background: #fff5e5; }
     .ride-route { display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 9px; }
     .route-line { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 0 4px; }
@@ -268,8 +269,9 @@
     .back-link { display: inline-flex; min-height: 44px; align-items: center; gap: 7px; margin-bottom: 17px; border: 0; color: var(--green); background: transparent; font-size: 12px; font-weight: 740; cursor: pointer; }
     .back-link .icon { width: 17px; height: 17px; }
     .detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 15px; }
+    .ride-top { display: flex; align-items: center; gap: 6px; }
     .detail-route { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; margin: 21px 0; }
-    .detail-route .route-line { min-height: 72px; }
+    .detail-route .route-line { min-height: 72px; justify-content: space-between; }
     .detail-route .route-stop + .route-stop { margin-top: 27px; }
     .detail-route .route-place { font-size: 16px; }
     .detail-driver { display: flex; align-items: center; gap: 12px; padding: 15px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -277,12 +279,10 @@
     .detail-driver .driver-note { font-size: 11px; }
     .detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 17px; }
     .fact { display: flex; min-height: 66px; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: #f6f9f6; }
-    .fact .tip-icon { width: 34px; height: 34px; background: white; }
+    .fact .tip-icon { display: grid; width: 34px; height: 34px; place-items: center; background: white; }
     .fact span { display: block; color: var(--muted); font-size: 10px; }
     .fact strong { display: block; margin-top: 3px; font-size: 12px; }
     .detail-side { display: grid; align-content: start; gap: 13px; }
-    .map-placeholder { display: grid; min-height: 177px; place-items: center; overflow: hidden; border-radius: 17px; color: var(--green); background: radial-gradient(ellipse at 42% 52%, #d7eadb 0 3%, transparent 3.5%), linear-gradient(30deg, transparent 47%, #fff 47% 50%, transparent 50%), linear-gradient(120deg, #eaf3e9 0 35%, #dcebdc 35% 57%, #edf5ed 57%); }
-    .map-placeholder .icon { width: 32px; height: 32px; filter: drop-shadow(0 2px 2px rgb(23 53 47 / 15%)); }
     .message-list { display: grid; gap: 11px; }
     .conversation { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 17px; background: white; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
     .conversation:hover { border-color: #b3cdb9; background: #fcfefc; }
@@ -316,17 +316,16 @@
     .assistant-hero p { max-width: 470px; margin: 9px 0 0; color: #e0eee4; font-size: 13px; line-height: 1.55; }
     .assistant-hero .hero-spark { position: absolute; top: 24px; right: 26px; width: 40px; height: 40px; color: #d6ecd9; }
     .prompt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 15px 0; }
-    .prompt { min-height: 58px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink-soft); background: white; text-align: left; font-size: 11px; line-height: 1.45; }
+    .prompt { min-height: 58px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; color: var(--ink-soft); background: white; text-align: left; font-size: 11px; line-height: 1.45; cursor: pointer; }
     .prompt .icon { display: block; width: 16px; height: 16px; margin-bottom: 6px; color: var(--green); }
+    .assistant-thread { display: grid; max-height: 360px; min-height: 96px; gap: 10px; overflow-y: auto; margin: 0 0 13px; padding: 14px; }
+    .assistant-thread .bubble { justify-self: start; white-space: pre-wrap; }
+    .assistant-thread .bubble.mine { justify-self: end; }
+    .assistant-ride-results { display: grid; justify-items: start; gap: 7px; }
+    .assistant-ride-result { min-height: 40px; }
+    .assistant-status { min-height: 18px; margin: 7px 0 0; color: var(--muted); font-size: 11px; }
     .assistant-compose { display: flex; align-items: center; gap: 9px; padding: 7px; border: 1px solid var(--line); border-radius: 15px; background: white; }
     .assistant-compose input { min-width: 0; min-height: 40px; flex: 1; padding: 0 8px; border: 0; outline: 0; background: transparent; font-size: 12px; }
-    .faq-list { display: grid; gap: 9px; margin-top: 13px; }
-    .faq-item { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; }
-    .faq-item summary { display: flex; min-height: 50px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; font-size: 12px; font-weight: 720; cursor: pointer; list-style: none; }
-    .faq-item summary::-webkit-details-marker { display: none; }
-    .faq-item summary::after { color: var(--green); content: "+"; font-size: 20px; font-weight: 400; }
-    .faq-item[open] summary::after { content: "−"; }
-    .faq-item p { margin: 0; padding: 0 14px 14px; color: var(--muted); font-size: 11px; line-height: 1.6; }
     .welcome-screen { display: none; min-height: calc(100dvh - 148px); place-items: center; }
     .welcome-screen.active { display: grid; }
     .welcome-card { display: grid; width: min(730px, 100%); grid-template-columns: minmax(0, 1fr) minmax(190px, .65fr); overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: #fff; box-shadow: var(--shadow); }
@@ -386,8 +385,6 @@
       .form-layout, .detail-grid, .profile-grid { grid-template-columns: 1fr; }
       .form-aside { order: -1; }
       .card { padding: 17px; border-radius: 19px; }
-      .detail-side { grid-row: 1; }
-      .map-placeholder { min-height: 112px; }
       .welcome-screen { min-height: calc(100dvh - 158px); }
       .welcome-card { grid-template-columns: 1fr; }
       .welcome-art { min-height: 130px; grid-row: 1; }
@@ -463,7 +460,7 @@
         <span class="brand-name">hopin<span>um</span></span>
       </a>
       <div class="topbar-actions">
-        <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> Java bridge</span>
+        <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg> Local Java server</span>
         <button class="icon-button" type="button" aria-label="Open HopIn assistant" data-screen-link="assistant"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></button>
         <button class="icon-button" type="button" aria-label="Open your profile" data-screen-link="profile"><span class="avatar" data-avatar>UM</span></button>
       </div>
@@ -532,6 +529,11 @@
           </div>
 
           <div class="section-heading">
+            <div><h2>Rides You’re In</h2><p>You can join up to 2 rides.</p></div>
+          </div>
+          <div class="ride-list" id="joined-ride-list" aria-live="polite"></div>
+
+          <div class="section-heading">
             <div><h2>Rides around campus</h2><p>Available rides saved by the HopIn community.</p></div>
             <span class="preview-note"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Local data</span>
           </div>
@@ -552,7 +554,7 @@
           <div class="ride-list" id="ride-list" aria-live="polite"></div>
           <div class="tip-card">
             <span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span>
-            <div><h3>Plan a ride with care</h3><p>Check the route and details with your driver before travelling. Seat requests are not connected yet.</p></div>
+            <div><h3>Plan a ride with care</h3><p>Check the route and details with your driver before travelling.</p></div>
           </div>
         </section>
 
@@ -613,9 +615,9 @@
               </div>
             </article>
             <aside class="detail-side">
-              <div class="map-placeholder" aria-label="Illustrative map preview, not a navigation map" role="img"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></div>
-              <div class="notice">This is illustrative preview data. Seat requests, driver contact, and live navigation are not connected.</div>
-              <button class="button button-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-message"/></svg> Request a seat</button>
+              <div class="notice">Joining a ride reserves one of its open seats locally. Driver contact and live navigation are not connected.</div>
+              <button class="button button-primary" id="join-ride-button" type="button" data-action="join-ride"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg> Join this ride</button>
+              <p class="field-hint" id="booking-status" role="status" aria-live="polite"></p>
             </aside>
           </div>
         </section>
@@ -661,14 +663,14 @@
                 <div class="field full"><label for="profile-bio">About you</label><textarea id="profile-bio" name="bio" maxlength="180" placeholder="Add a short introduction (optional)."></textarea></div>
               </div>
               <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
-              <div class="notice">Your display name is saved locally in a text file.</div>
+              <div class="notice">Your profile is saved locally in a text file on this computer.</div>
               <button class="button button-outline" type="submit">Save profile</button>
               <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
             </form>
             <aside>
               <div class="stat-grid">
-                <div class="stat"><strong>—</strong><span>Rides shared<br>Data not connected</span></div>
-                <div class="stat"><strong>—</strong><span>Trips joined<br>Data not connected</span></div>
+                <div class="stat"><strong id="profile-rides-shared">0</strong><span>Rides shared</span></div>
+                <div class="stat"><strong id="profile-trips-joined">0</strong><span>Trips joined</span></div>
               </div>
               <div class="card" style="margin-top:12px"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><h3 style="margin-top:12px">Ride with respect</h3><p class="field-hint" style="margin-top:7px">Be clear about your plans, agree on pickup details, and treat every passenger with care.</p></div>
             </aside>
@@ -676,27 +678,26 @@
         </section>
 
         <section class="screen" id="screen-assistant" aria-labelledby="assistant-title">
-          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Explore common commute questions and ride search ideas.</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Ask commute questions or describe the ride you’re looking for.</p></div></div>
           <div class="assistant-hero">
             <svg class="icon hero-spark" aria-hidden="true"><use href="#i-spark"/></svg>
             <p class="eyebrow">HopIn assistant</p>
             <h2>What can I help you figure out?</h2>
-            <p>Try a sample question below. Answers and AI search are not connected in this preview.</p>
+            <p>I can offer general ride-sharing guidance and help find available rides saved in this demo.</p>
           </div>
           <div class="section-heading"><div><h2>Try asking</h2><p>Example prompts from the commute assistant.</p></div></div>
           <div class="prompt-grid">
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Help me think about finding a ride to campus</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</div>
+            <button class="prompt" type="button" data-assistant-prompt="Help me find a ride to campus"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Help me think about finding a ride to campus</button>
+            <button class="prompt" type="button" data-assistant-prompt="How can carpooling help reduce solo trips?"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</button>
+            <button class="prompt" type="button" data-assistant-prompt="What pickup details should I confirm?"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</button>
+            <button class="prompt" type="button" data-assistant-prompt="What should I check before joining a ride?"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</button>
           </div>
-          <form class="assistant-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" placeholder="Assistant responses are not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
-          <div class="section-heading"><div><h2>Quick commute notes</h2><p>General reminders, not live travel advice.</p></div></div>
-          <div class="faq-list">
-            <details class="faq-item"><summary>What should I confirm before joining a ride?</summary><p>Confirm the pickup point, time, destination, seat availability, and any contribution directly with the driver before making plans.</p></details>
-            <details class="faq-item"><summary>What makes a useful ride post?</summary><p>Include a clear pickup point, destination, departure time, vehicle type, available seats, and any luggage limitations.</p></details>
-            <details class="faq-item"><summary>Can I book a seat?</summary><p>Seat requests, chat, and booking are not connected yet. Ride posts and profiles are saved locally by the Java backend.</p></details>
+          <div class="notice">Your question and limited ride details may be sent to ILMU to generate an answer. Your profile, driver names, ride notes, and conversation history are not sent. HopIn requests that ILMU not retain this content.</div>
+          <div class="assistant-thread card" id="assistant-thread" role="log" aria-live="polite" aria-relevant="additions">
+            <p class="field-hint" id="assistant-empty">Ask a question to start. Your conversation is kept only in this page.</p>
           </div>
+          <form class="assistant-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" name="question" maxlength="500" placeholder="Ask about rides or commuting..." required><button class="button button-primary" type="submit" aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
+          <p class="assistant-status" id="assistant-status" role="status" aria-live="polite"></p>
         </section>
       </main>
     </div>
@@ -712,6 +713,7 @@
   <script>
     (() => {
       let rides = [];
+      let joinedRides = [];
       const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
       let activeFilter = "all";
       let selectedRide = null;
@@ -721,55 +723,16 @@
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
 
-      // In-memory backend used when the HTML is previewed in a regular browser,
-      // where no Android Activity has attached window.HopIn.
-      const mockHopIn = (() => {
-        let profile = { name: "" };
-        const rideList = [];
-        const ok = (json) => JSON.stringify(json);
-        return {
-          getProfileJson: () => ok(profile),
-          saveProfile: (rawName) => {
-            const name = String(rawName || "").trim();
-            if (!name) return ok({ error: "Name is required." });
-            if (name.length > 32) return ok({ error: "Name is too long." });
-            profile.name = name;
-            return ok(profile);
-          },
-          getRidesJson: () => ok(rideList),
-          createRideJson: (vehicle, pickup, destination, date, time, seats, luggage, note) => {
-            if (!profile.name) return ok({ error: "Create a profile before posting a ride." });
-            if (!String(pickup || "").trim() || !String(destination || "").trim())
-              return ok({ error: "Pickup and destination are required." });
-            const ride = {
-              id: String(Date.now()),
-              vehicle: String(vehicle || "car"),
-              pickup: String(pickup || "").trim(),
-              destination: String(destination || "").trim(),
-              date: String(date || ""), time: String(time || ""),
-              seats: parseInt(seats, 10) || 1,
-              driver: profile.name,
-              initials: profile.name.trim().split(/\s+/).slice(0, 2)
-                .map((part) => part.charAt(0).toUpperCase()).join(""),
-              vehicleInfo: String(vehicle || "car"),
-              replies: 0,
-              luggage: luggage ? "Room available" : "Not available",
-              note: String(note || "")
-            };
-            rideList.push(ride);
-            return ok(ride);
-          }
-        };
-      })();
-
-      // The Android Activity will expose these Java methods as window.HopIn.
-      function callBackend(method, ...args) {
-        const bridge = window.HopIn || mockHopIn;
-        if (!bridge || typeof bridge[method] !== "function") {
-          throw new Error("The Android Java bridge is not attached.");
-        }
-        const result = JSON.parse(bridge[method](...args));
-        if (result && result.error) throw new Error(result.error);
+      // Send form data to the local Java HTTP server and turn API errors into visible messages.
+      async function callBackend(path, fields) {
+        const options = fields ? {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(fields)
+        } : {};
+        const response = await fetch(`/api/${path}`, options);
+        const result = await response.json();
+        if (!response.ok || (result && result.error)) throw new Error(result.error || "The local server request failed.");
         return result;
       }
 
@@ -784,20 +747,13 @@
         return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       }
 
-      // Filter the current ride records and render the matching cards.
-      function renderRides() {
-        const query = document.getElementById("ride-search").value.trim().toLowerCase();
-        const visible = rides.filter((ride) => {
-          const matchesVehicle = activeFilter === "all" || ride.vehicle === activeFilter;
-          const matchesQuery = !query || `${ride.pickup} ${ride.destination} ${ride.vehicle}`.toLowerCase().includes(query);
-          return matchesVehicle && matchesQuery;
-        });
-        if (!visible.length) {
-          const message = rides.length ? "No rides match your search." : "No rides have been posted yet.";
-          rideList.innerHTML = `<div class="empty-state"><strong>${message}</strong><p>Try another location or offer the first ride.</p></div>`;
+      // Search stays in the browser; the Java server only stores and returns ride records.
+      function renderRideList(target, records, emptyMessage) {
+        if (!records.length) {
+          target.innerHTML = `<div class="empty-state"><strong>${emptyMessage}</strong><p>Browse rides or offer a seat to get started.</p></div>`;
           return;
         }
-        rideList.innerHTML = visible.map((ride) => `
+        target.innerHTML = records.map((ride) => `
           <article class="ride-card">
             <div class="ride-card-main">
               <div class="ride-profile">
@@ -814,7 +770,7 @@
               <div class="ride-meta">
                 <span class="meta-item">${icon("clock")}${escapeHtml(ride.time)}</span>
                 <span class="meta-item">${icon("seat")}${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}</span>
-                <span class="meta-item">${icon("message")}${ride.replies} ${ride.replies === 1 ? "reply" : "replies"}</span>
+                <span class="tag ${ride.joined ? "joined" : ride.status === "FULL" ? "muted" : ""}">${ride.joined ? "You’re in" : escapeHtml(ride.status)}</span>
               </div>
             </div>
             <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
@@ -822,10 +778,31 @@
           </article>`).join("");
       }
 
-      function loadRides() {
-        const loadedRides = callBackend("getRidesJson");
-        if (!Array.isArray(loadedRides)) throw new Error("The Java backend returned an invalid ride list.");
+      function renderRides() {
+        const query = document.getElementById("ride-search").value.trim().toLowerCase();
+        const visible = rides.filter((ride) => {
+          const matchesVehicle = activeFilter === "all" || ride.vehicle === activeFilter;
+          const matchesQuery = !query || `${ride.pickup} ${ride.destination} ${ride.vehicle}`.toLowerCase().includes(query);
+          return matchesVehicle && matchesQuery;
+        });
+        const message = rides.length ? "No rides match your search." : "No rides have been posted yet.";
+        renderRideList(rideList, visible, message);
+        renderRideList(document.getElementById("joined-ride-list"), joinedRides, "You haven’t joined a ride yet.");
+        document.getElementById("profile-rides-shared").textContent =
+          String(rides.filter((ride) => ride.driver === displayName).length);
+        document.getElementById("profile-trips-joined").textContent = String(joinedRides.length);
+      }
+
+      async function loadRides() {
+        const [loadedRides, loadedJoinedRides] = await Promise.all([
+          callBackend("rides"),
+          callBackend("user-rides")
+        ]);
+        if (!Array.isArray(loadedRides) || !Array.isArray(loadedJoinedRides)) {
+          throw new Error("The Java backend returned invalid ride data.");
+        }
         rides = loadedRides;
+        joinedRides = loadedJoinedRides;
         renderRides();
       }
 
@@ -852,6 +829,7 @@
       // Populate the detail view from the selected ride record.
       function fillDetail() {
         const ride = selectedRide;
+        if (!ride) return;
         document.getElementById("detail-title").textContent = `${ride.pickup} to ${ride.destination}`;
         document.getElementById("detail-date").textContent = ride.date;
         document.getElementById("detail-vehicle").innerHTML = `${icon(ride.vehicle === "car" ? "car" : "bike")}${ride.vehicle === "car" ? "Car" : "Motorcycle"}`;
@@ -866,6 +844,12 @@
         const note = document.getElementById("detail-note");
         note.textContent = ride.note;
         note.hidden = !ride.note;
+        const joinButton = document.getElementById("join-ride-button");
+        const isDriver = ride.driver === displayName;
+        joinButton.disabled = ride.joined || ride.seats < 1 || isDriver;
+        joinButton.textContent = ride.joined ? "You’re in this ride"
+          : ride.seats < 1 ? "Ride is full" : isDriver ? "Your ride" : "Join this ride";
+        document.getElementById("booking-status").textContent = "";
       }
 
       // Keep the saved profile name and initials consistent throughout the page.
@@ -878,30 +862,63 @@
         document.getElementById("profile-title").textContent = displayName ? `${shortName}'s profile` : "Your profile";
       }
 
-      document.getElementById("signup-form").addEventListener("submit", (event) => {
+      function updateProfileFields(profile) {
+        updateName(profile.name || "");
+        document.getElementById("profile-faculty").value = profile.faculty || "";
+        document.getElementById("profile-bio").value = profile.bio || "";
+        document.getElementById("profile-notifications").checked = profile.notifications !== false;
+      }
+
+      function addAssistantMessage(text, fromUser, matchingRides = []) {
+        const thread = document.getElementById("assistant-thread");
+        document.getElementById("assistant-empty").hidden = true;
+        const bubble = document.createElement("div");
+        bubble.className = fromUser ? "bubble mine" : "bubble";
+        bubble.textContent = text;
+        thread.appendChild(bubble);
+        if (matchingRides.length) {
+          const results = document.createElement("div");
+          results.className = "assistant-ride-results";
+          matchingRides.forEach((ride) => {
+            const button = document.createElement("button");
+            button.className = "button button-outline assistant-ride-result";
+            button.type = "button";
+            button.dataset.action = "assistant-open-ride";
+            button.dataset.rideId = String(ride.id);
+            button.textContent = `${ride.pickup} to ${ride.destination} · ${ride.seats} open ${ride.seats === 1 ? "seat" : "seats"} · ${ride.date} ${ride.time}`;
+            results.appendChild(button);
+          });
+          thread.appendChild(results);
+        }
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      document.getElementById("signup-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
 
         const name = document.getElementById("welcome-name").value.trim();
         try {
-          callBackend("saveProfile", name);
+          const profile = await callBackend("profile", {
+            name, faculty: "", bio: "", notifications: "true"
+          });
+          updateProfileFields(profile);
         } catch (error) {
           document.getElementById("signup-status").textContent = error.message;
           return;
         }
 
-        updateName(name);
         setScreen("rides");
         try {
-          loadRides();
+          await loadRides();
         } catch (error) {
           showAppError(`Your profile was saved, but rides could not load: ${error.message}`);
         }
       });
 
       // Delegate clicks so dynamically rendered ride cards use the same handlers.
-      document.addEventListener("click", (event) => {
+      document.addEventListener("click", async (event) => {
         const control = event.target.closest("button, a[data-screen-link]");
         if (!control) return;
         if (control.dataset.screenLink) {
@@ -923,6 +940,31 @@
           if (!selectedRide) return;
           previousScreen = "rides";
           setScreen("detail");
+        } else if (action === "assistant-open-ride") {
+          try {
+            await loadRides();
+            selectedRide = rides.find((ride) => String(ride.id) === control.dataset.rideId);
+            if (!selectedRide) throw new Error("That ride is no longer available.");
+            previousScreen = "assistant";
+            setScreen("detail");
+          } catch (error) {
+            document.getElementById("assistant-status").textContent = error.message;
+          }
+        } else if (action === "join-ride") {
+          if (!selectedRide) return;
+          control.disabled = true;
+          try {
+            const updatedRide = await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/join`, {});
+            selectedRide = updatedRide;
+            fillDetail();
+            await loadRides();
+            selectedRide = rides.find((ride) => String(ride.id) === String(updatedRide.id)) || updatedRide;
+            fillDetail();
+            document.getElementById("booking-status").textContent = "Your seat is saved on this computer.";
+          } catch (error) {
+            if (!selectedRide.joined) control.disabled = false;
+            document.getElementById("booking-status").textContent = error.message;
+          }
         } else if (action === "back-to-rides") {
           setScreen(previousScreen);
         } else if (action === "back-to-messages") {
@@ -943,6 +985,41 @@
         renderRides();
       }));
       document.getElementById("ride-search").addEventListener("input", renderRides);
+      document.querySelectorAll("[data-assistant-prompt]").forEach((prompt) => {
+        prompt.addEventListener("click", () => {
+          const input = document.getElementById("assistant-input");
+          input.value = prompt.dataset.assistantPrompt;
+          input.focus();
+        });
+      });
+      document.getElementById("assistant-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        if (!form.reportValidity()) return;
+
+        const input = document.getElementById("assistant-input");
+        const submit = form.querySelector('button[type="submit"]');
+        const question = input.value.trim();
+        addAssistantMessage(question, true);
+        input.value = "";
+        input.disabled = true;
+        submit.disabled = true;
+        document.getElementById("assistant-status").textContent = "HopIn is thinking…";
+        try {
+          const result = await callBackend("assistant", { question });
+          if (typeof result.answer !== "string" || !Array.isArray(result.rides)) {
+            throw new Error("The AI service returned an invalid answer.");
+          }
+          addAssistantMessage(result.answer, false, result.rides);
+          document.getElementById("assistant-status").textContent = "";
+        } catch (error) {
+          document.getElementById("assistant-status").textContent = error.message;
+        } finally {
+          input.disabled = false;
+          submit.disabled = false;
+          input.focus();
+        }
+      });
       // Enforce motorcycle limits in the form before its data is sent to the backend.
       document.querySelectorAll('input[name="vehicle"]').forEach((radio) => radio.addEventListener("change", () => {
         if (!radio.checked) return;
@@ -956,17 +1033,17 @@
           luggage.checked = false;
         }
       }));
-      document.getElementById("ride-form").addEventListener("submit", (event) => {
+      document.getElementById("ride-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
 
-        const values = Object.fromEntries(new FormData(form));
+        const formData = new FormData(form);
+        const values = Object.fromEntries(formData);
         values.seats = document.getElementById("seats").value;
         values.luggage = String(document.getElementById("luggage").checked);
         try {
-          callBackend("createRideJson", values.vehicle, values.pickup, values.destination,
-            values.date, values.time, values.seats, values.luggage === "true", values.note || "");
+          await callBackend("rides", values);
         } catch (error) {
           document.getElementById("ride-form-status").textContent = error.message;
           return;
@@ -977,39 +1054,39 @@
         document.getElementById("luggage").disabled = false;
         setScreen("rides");
         try {
-          loadRides();
+          await loadRides();
           document.getElementById("rides-status").textContent = "Ride posted and saved.";
         } catch (error) {
           document.getElementById("rides-status").textContent = `Ride was saved, but the list could not refresh: ${error.message}`;
         }
       });
-      document.getElementById("profile-form").addEventListener("submit", (event) => {
+      document.getElementById("profile-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const form = event.currentTarget;
         if (!form.reportValidity()) return;
 
-        const name = document.getElementById("profile-name").value.trim();
         try {
-          callBackend("saveProfile", name);
-          updateName(name);
-          document.getElementById("profile-status").textContent = "Your display name has been saved.";
+          const fields = Object.fromEntries(new FormData(form));
+          fields.notifications = String(document.getElementById("profile-notifications").checked);
+          const profile = await callBackend("profile", fields);
+          updateProfileFields(profile);
+          document.getElementById("profile-status").textContent = "Your profile has been saved.";
         } catch (error) {
           document.getElementById("profile-status").textContent = error.message;
         }
       });
       document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
-      document.getElementById("assistant-form").addEventListener("submit", (event) => event.preventDefault());
       // Restore the selected screen when the user navigates browser history.
       window.addEventListener("popstate", (event) => {
         const requested = event.state?.screen || location.hash.slice(1) || "rides";
         setScreen(screenNames.includes(requested) ? requested : "rides", false);
       });
 
-      function initializeApp() {
+      async function initializeApp() {
         try {
-          const profile = callBackend("getProfileJson");
-          if (profile.name) updateName(profile.name);
-          loadRides();
+          const profile = await callBackend("profile");
+          updateProfileFields(profile);
+          await loadRides();
 
           if (profile.name) {
             const requested = location.hash.slice(1);
@@ -1022,7 +1099,7 @@
           }
         } catch (error) {
           setScreen("welcome", false);
-          showAppError(`Could not load HopIn data. ${error.message}`);
+          showAppError(`Could not connect to HopIn’s local Java server. ${error.message}`);
         }
       }
 

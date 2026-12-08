@@ -1,27 +1,31 @@
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 
 public class RideStore {
     private static final int MAX_RIDES = 5000;
-    private final File file;
+    private final File directory;
     private final RidePost[] records = new RidePost[MAX_RIDES];
     private int count;
     private long nextId = 1;
 
-    public RideStore(File file) throws IOException {
-        this.file = file;
+    public RideStore(File directory) throws IOException {
+        if (directory == null) throw new IllegalArgumentException("The ride posts folder must not be null.");
+        this.directory = directory;
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IOException("Could not create the ride posts folder.");
+        }
         load();
     }
 
@@ -29,6 +33,13 @@ public class RideStore {
         RidePost[] copy = new RidePost[count];
         for (int index = 0; index < count; index++) copy[index] = records[index];
         return copy;
+    }
+
+    public synchronized RidePost find(long id) throws InvalidRequestException {
+        for (int index = 0; index < count; index++) {
+            if (records[index].getId() == id) return records[index];
+        }
+        throw new InvalidRequestException("Ride not found.");
     }
 
     public synchronized RidePost add(String vehicle, String pickup, String destination, String date, String time,
@@ -44,7 +55,7 @@ public class RideStore {
         try {
             LocalDate.parse(cleanDate);
             LocalTime.parse(cleanTime);
-        } catch (DateTimeParseException exception) {
+        } catch (java.time.format.DateTimeParseException exception) {
             throw new InvalidRequestException("Enter a valid ride date and pickup time.");
         }
 
@@ -64,65 +75,114 @@ public class RideStore {
             throw new InvalidRequestException("Choose a supported vehicle type.");
         }
 
-        append(ride);
+        save(ride);
         records[count++] = ride;
         nextId++;
         return ride;
     }
 
+    public synchronized RidePost bookSeat(long id) throws IOException, InvalidRequestException {
+        RidePost ride = find(id);
+        int previousSeats = ride.getAvailableSeats();
+        String previousStatus = ride.getStatus();
+        ride.bookSeat();
+        try {
+            save(ride);
+        } catch (IOException exception) {
+            ride.restoreState(previousSeats, previousStatus);
+            throw exception;
+        }
+        return ride;
+    }
+
+    public synchronized void restoreBookedSeat(long id) throws IOException, InvalidRequestException {
+        RidePost ride = find(id);
+        ride.restoreSeat();
+        save(ride);
+    }
+
     private void load() throws IOException {
-        if (!file.isFile()) return;
-        try (BufferedReader reader = new BufferedReader(
-                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
-            String line;
-            int lineNumber = 0;
-            while ((line = reader.readLine()) != null) {
-                lineNumber++;
+        File[] files = directory.listFiles();
+        if (files == null) throw new IOException("Could not read the ride posts folder.");
+
+        for (File file : files) {
+            if (!file.isFile() || !file.getName().endsWith(".txt")) continue;
+            try {
+                RidePost ride = read(file);
+                nextId = Math.max(nextId, ride.getId() + 1);
                 if (count == MAX_RIDES) {
-                    throw new IOException("Ride file exceeds the supported number of records.");
+                    System.err.println("Ride storage is full; keeping, but not loading, " + file.getName() + ".");
+                    continue;
                 }
-                try {
-                    RidePost ride = fromRecord(line);
-                    records[count++] = ride;
-                    nextId = Math.max(nextId, ride.getId() + 1);
-                } catch (IllegalArgumentException exception) {
-                    throw new IOException("Invalid ride data on line " + lineNumber + ".", exception);
+                records[count++] = ride;
+            } catch (IOException | IllegalArgumentException exception) {
+                System.err.println("Removing damaged ride post " + file.getName() + ": " + exception.getMessage());
+                if (!file.delete()) {
+                    System.err.println("Could not remove damaged ride post " + file.getName() + ".");
                 }
             }
         }
     }
 
-    private RidePost fromRecord(String line) {
-        String[] fields = line.split("\t", -1);
-        if (fields.length != 10) throw new IllegalArgumentException("Invalid field count.");
-        long id = Long.parseLong(fields[0]);
-        String vehicle = decode(fields[1]);
-        String pickup = decode(fields[2]);
-        String destination = decode(fields[3]);
-        String date = decode(fields[4]);
-        String time = decode(fields[5]);
-        int seats = Integer.parseInt(fields[6]);
-        String driver = decode(fields[7]);
-        if (!"true".equals(fields[8]) && !"false".equals(fields[8])) {
-            throw new IllegalArgumentException("Invalid luggage flag.");
+    private RidePost read(File file) throws IOException {
+        long fileId;
+        try {
+            fileId = Long.parseLong(file.getName().substring(0, file.getName().length() - 4));
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Invalid ride ID filename.", exception);
         }
-        boolean luggage = Boolean.parseBoolean(fields[8]);
-        String note = decode(fields[9]);
+        if (fileId < 1) throw new IllegalArgumentException("Invalid ride ID.");
 
-        if ("car".equals(vehicle) && seats >= 1 && seats <= 4) {
-            return new CarRide(id, pickup, destination, date, time, driver, note, seats, luggage);
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line = reader.readLine();
+            if (line == null || reader.readLine() != null) {
+                throw new IllegalArgumentException("Ride file must contain one record.");
+            }
+            String[] fields = line.split("\t", -1);
+            if (fields.length != 11 || Long.parseLong(fields[0]) != fileId) {
+                throw new IllegalArgumentException("Invalid ride record.");
+            }
+
+            String vehicle = decode(fields[1]);
+            String pickup = decode(fields[2]);
+            String destination = decode(fields[3]);
+            String date = decode(fields[4]);
+            String time = decode(fields[5]);
+            int seats = Integer.parseInt(fields[6]);
+            String driver = decode(fields[7]);
+            if (!"true".equals(fields[8]) && !"false".equals(fields[8])) {
+                throw new IllegalArgumentException("Invalid luggage setting.");
+            }
+            boolean luggage = Boolean.parseBoolean(fields[8]);
+            String note = decode(fields[9]);
+            String status = fields[10];
+            LocalDate.parse(date);
+            LocalTime.parse(time);
+            RidePost ride;
+            if ("car".equals(vehicle) && seats >= 0 && seats <= 4) {
+                ride = new CarRide(fileId, pickup, destination, date, time, driver, note, seats, luggage);
+            } else if ("motorcycle".equals(vehicle) && seats >= 0 && seats <= 1 && !luggage) {
+                ride = new MotorcycleRide(fileId, pickup, destination, date, time, driver, note);
+            } else {
+                throw new IllegalArgumentException("Invalid vehicle or seat count.");
+            }
+            if (!"AVAILABLE".equals(status) && !"JOINED".equals(status) && !"FULL".equals(status)) {
+                throw new IllegalArgumentException("Invalid ride status.");
+            }
+            if ((seats == 0) != "FULL".equals(status)) {
+                throw new IllegalArgumentException("Ride status does not match available seats.");
+            }
+            ride.restoreState(seats, status);
+            return ride;
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Invalid ride record.", exception);
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new IllegalArgumentException("Invalid ride date or time.", exception);
         }
-        if ("motorcycle".equals(vehicle) && seats == 1 && !luggage) {
-            return new MotorcycleRide(id, pickup, destination, date, time, driver, note);
-        }
-        throw new IllegalArgumentException("Invalid vehicle or seat count.");
     }
 
-    private void append(RidePost ride) throws IOException {
-        File parent = file.getParentFile();
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            throw new IOException("Could not create the rides folder.");
-        }
+    private void save(RidePost ride) throws IOException {
         String[] fields = {
             Long.toString(ride.getId()),
             ride.getVehicleType(),
@@ -133,17 +193,35 @@ public class RideStore {
             Integer.toString(ride.getAvailableSeats()),
             ride.getDriver(),
             Boolean.toString(ride.hasLuggage()),
-            ride.getNote()
+            ride.getNote(),
+            ride.getStatus()
         };
-        // Encode each field so separators or line breaks cannot corrupt the text-file records.
-        try (BufferedWriter writer = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8))) {
+        StringBuilder record = new StringBuilder();
+        try {
             for (int index = 0; index < fields.length; index++) {
-                if (index > 0) writer.write('\t');
-                writer.write(URLEncoder.encode(fields[index], StandardCharsets.UTF_8));
+                if (index > 0) record.append('\t');
+                record.append(URLEncoder.encode(fields[index], StandardCharsets.UTF_8.name()));
             }
-            writer.newLine();
+        } catch (java.io.UnsupportedEncodingException exception) {
+            throw new IOException("UTF-8 is not available.", exception);
         }
+
+        File file = rideFile(ride.getId());
+        File temporary = new File(directory, ride.getId() + ".tmp");
+        try (FileOutputStream output = new FileOutputStream(temporary, false)) {
+            output.write(record.toString().getBytes(StandardCharsets.UTF_8));
+            output.write(System.lineSeparator().getBytes(StandardCharsets.UTF_8));
+        }
+        try {
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException exception) {
+            Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private File rideFile(long id) {
+        return new File(directory, id + ".txt");
     }
 
     private static int parseSeats(String value) throws InvalidRequestException {
@@ -178,6 +256,10 @@ public class RideStore {
     }
 
     private static String decode(String value) {
-        return URLDecoder.decode(value, StandardCharsets.UTF_8);
+        try {
+            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
+        } catch (java.io.UnsupportedEncodingException exception) {
+            throw new IllegalArgumentException("UTF-8 is not available.", exception);
+        }
     }
 }
