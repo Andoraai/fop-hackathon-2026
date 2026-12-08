@@ -676,27 +676,33 @@
         </section>
 
         <section class="screen" id="screen-assistant" aria-labelledby="assistant-title">
-          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Explore common commute questions and ride search ideas.</p></div></div>
+          <div class="page-heading"><div><p class="eyebrow">A helpful commute companion</p><h1 id="assistant-title">Ask HopIn</h1><p class="subheading">Chat with the AI assistant about rides, safety, and campus commutes.</p></div></div>
           <div class="assistant-hero">
             <svg class="icon hero-spark" aria-hidden="true"><use href="#i-spark"/></svg>
             <p class="eyebrow">HopIn assistant</p>
             <h2>What can I help you figure out?</h2>
-            <p>Try a sample question below. Answers and AI search are not connected in this preview.</p>
+            <p>Ask anything about getting around campus. The assistant can also see the ride posts currently in the app.</p>
           </div>
-          <div class="section-heading"><div><h2>Try asking</h2><p>Example prompts from the commute assistant.</p></div></div>
+          <div class="card chat-shell" style="margin-top:20px">
+            <div class="chat-head"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span><div><strong>HopIn AI assistant</strong><div class="driver-note">Powered by Google Gemini</div></div><button class="button button-outline" type="button" data-action="clear-assistant" style="margin-left:auto;min-height:38px;font-size:11px">Clear chat</button></div>
+            <div class="chat-messages" id="assistant-messages" aria-live="polite" aria-label="Assistant conversation">
+              <span class="chat-day">New conversation</span>
+              <div class="bubble">Hi! I'm the HopIn assistant. Ask me anything about campus rides — or tap a suggestion below to get started.<small>HopIn AI</small></div>
+            </div>
+            <form class="chat-compose" id="assistant-form">
+              <label class="sr-only" for="assistant-input">Ask HopIn a question</label>
+              <input id="assistant-input" placeholder="Ask the assistant anything…" autocomplete="off" maxlength="500">
+              <button class="button button-primary" type="submit" aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+            </form>
+          </div>
+          <div class="section-heading"><div><h2>Try asking</h2><p>Tap a prompt to send it to the assistant.</p></div></div>
           <div class="prompt-grid">
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Help me think about finding a ride to campus</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm?</div>
-            <div class="prompt"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</div>
+            <button class="prompt" type="button" data-ask="Are there any rides going to campus this week?"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>Are there any rides going to campus this week?</button>
+            <button class="prompt" type="button" data-ask="How can carpooling help reduce solo trips?"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg>How can carpooling help reduce solo trips?</button>
+            <button class="prompt" type="button" data-ask="What pickup details should I confirm with a driver?"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>What pickup details should I confirm with a driver?</button>
+            <button class="prompt" type="button" data-ask="What should I check before joining a ride?"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>What should I check before joining a ride?</button>
           </div>
-          <form class="assistant-compose" id="assistant-form"><label class="sr-only" for="assistant-input">Ask HopIn a question</label><input id="assistant-input" placeholder="Assistant responses are not connected" disabled><button class="button button-primary" type="submit" disabled aria-label="Send question"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
-          <div class="section-heading"><div><h2>Quick commute notes</h2><p>General reminders, not live travel advice.</p></div></div>
-          <div class="faq-list">
-            <details class="faq-item"><summary>What should I confirm before joining a ride?</summary><p>Confirm the pickup point, time, destination, seat availability, and any contribution directly with the driver before making plans.</p></details>
-            <details class="faq-item"><summary>What makes a useful ride post?</summary><p>Include a clear pickup point, destination, departure time, vehicle type, available seats, and any luggage limitations.</p></details>
-            <details class="faq-item"><summary>Can I book a seat?</summary><p>Seat requests, chat, and booking are not connected yet. Ride posts and profiles are saved locally by the Java backend.</p></details>
-          </div>
+          <p class="field-hint" style="margin-top:10px">AI answers come from Google Gemini and may make mistakes — always confirm ride details with the driver.</p>
         </section>
       </main>
     </div>
@@ -758,6 +764,17 @@
             };
             rideList.push(ride);
             return ok(ride);
+          },
+          // Browser preview fallback: canned answers instead of the Gemini API.
+          askAssistantJson: (question) => {
+            const clean = String(question || "").trim();
+            if (!clean) return ok({ error: "Please type a question first." });
+            const answers = [
+              "Browser preview mode: in the full app, this question goes to the Java backend and then to Google Gemini. Try checking the ride list for trips matching your route!",
+              "Browser preview mode: a good ride post includes the pickup point, destination, time, seats, and luggage space. In the full app, I can check the actual rides saved in HopIn.",
+              "Browser preview mode: always confirm the pickup point, time, and seat availability with the driver before travelling."
+            ];
+            return ok({ answer: answers[Math.floor(Math.random() * answers.length)] });
           }
         };
       })();
@@ -998,7 +1015,57 @@
         }
       });
       document.getElementById("chat-form").addEventListener("submit", (event) => event.preventDefault());
-      document.getElementById("assistant-form").addEventListener("submit", (event) => event.preventDefault());
+
+      // AI assistant chat: send the question to the Java backend, which calls Gemini.
+      const assistantMessages = document.getElementById("assistant-messages");
+      const assistantInput = document.getElementById("assistant-input");
+      let assistantBusy = false;
+
+      function addAssistantBubble(text, mine, label) {
+        const bubble = document.createElement("div");
+        bubble.className = `bubble${mine ? " mine" : ""}`;
+        bubble.textContent = text;
+        const stamp = document.createElement("small");
+        stamp.textContent = label;
+        bubble.appendChild(stamp);
+        assistantMessages.appendChild(bubble);
+        assistantMessages.scrollTop = assistantMessages.scrollHeight;
+        return bubble;
+      }
+
+      async function askAssistant(question) {
+        const clean = String(question || "").trim();
+        if (!clean || assistantBusy) return;
+        assistantBusy = true;
+        assistantInput.value = "";
+        addAssistantBubble(clean, true, "You");
+        // Temporary "thinking" bubble replaced by the real answer.
+        const pending = addAssistantBubble("Thinking…", false, "HopIn AI");
+        try {
+          const result = callBackend("askAssistantJson", clean);
+          pending.remove();
+          addAssistantBubble(result.answer, false, "HopIn AI");
+        } catch (error) {
+          pending.remove();
+          addAssistantBubble(`Sorry, I could not answer that. ${error.message}`, false, "HopIn AI");
+        } finally {
+          assistantBusy = false;
+          assistantInput.focus();
+        }
+      }
+
+      document.getElementById("assistant-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        askAssistant(assistantInput.value);
+      });
+      document.querySelectorAll("#screen-assistant [data-ask]").forEach((prompt) => {
+        prompt.addEventListener("click", () => askAssistant(prompt.dataset.ask));
+      });
+      document.addEventListener("click", (event) => {
+        if (event.target.closest('[data-action="clear-assistant"]')) {
+          assistantMessages.innerHTML = `<span class="chat-day">New conversation</span><div class="bubble">Hi! I'm the HopIn assistant. Ask me anything about campus rides.<small>HopIn AI</small></div>`;
+        }
+      });
       // Restore the selected screen when the user navigates browser history.
       window.addEventListener("popstate", (event) => {
         const requested = event.state?.screen || location.hash.slice(1) || "rides";

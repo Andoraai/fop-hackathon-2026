@@ -1,15 +1,17 @@
-import java.io.IOException;
 import java.io.File;
+import java.io.IOException;
 
 // Portable Java backend. Android will expose these methods through its WebView bridge adapter.
 // The JSON strings returned here are the contract consumed by window.HopIn in index.html.
 public final class App {
     private final ProfileStore profiles;
     private final RideStore rides;
+    private final AIAssistant assistant;
 
     public App(File privateDataDirectory) throws IOException {
         profiles = new ProfileStore(new File(privateDataDirectory, "profile.txt"));
         rides = new RideStore(new File(privateDataDirectory, "rides.txt"));
+        assistant = new AIAssistant(privateDataDirectory);
     }
 
     public synchronized String getProfileJson() {
@@ -58,6 +60,42 @@ public final class App {
             System.err.println("Could not save the ride: " + exception.getMessage());
             return errorJson("Could not save the ride.");
         }
+    }
+
+    // AI assistant entry point. Builds a short summary of the current ride
+    // posts so the AI can answer questions about live app data, then asks Gemini.
+    public synchronized String askAssistantJson(String question) {
+        try {
+            String context = buildRideContext();
+            String reply = assistant.ask(question, context);
+            return "{\"answer\":" + jsonString(reply) + "}";
+        } catch (AiServiceException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not reach the AI service: " + exception.getMessage());
+            return errorJson("Could not reach the AI service. Check your internet connection.");
+        }
+    }
+
+    // Summarise the ride store into one plain-text line for the AI prompt.
+    private String buildRideContext() {
+        RidePost[] records = rides.getAll();
+        if (records.length == 0) {
+            return "There are currently no ride posts in the app.";
+        }
+        StringBuilder context = new StringBuilder();
+        for (int index = 0; index < records.length; index++) {
+            if (index > 0) context.append("; ");
+            RidePost ride = records[index];
+            context.append(ride.getVehicleType())
+                    .append(" from ").append(ride.getPickup())
+                    .append(" to ").append(ride.getDestination())
+                    .append(" on ").append(ride.getDate())
+                    .append(" at ").append(ride.getTime())
+                    .append(", ").append(ride.getAvailableSeats()).append(" seat(s), driver ")
+                    .append(ride.getDriver());
+        }
+        return context.toString();
     }
 
     private static String rideJson(RidePost ride) {
