@@ -545,7 +545,7 @@
                   <label for="login-matric">Matric number</label>
                   <input id="login-matric" name="matric" maxlength="20" placeholder="e.g. 23104567" required>
                 </div>
-                <button class="button button-quiet" type="submit">Log in</button>
+                <button class="button button-soft" type="submit" style="width:100%">Log in</button>
                 <p class="field-hint" id="login-status" role="status" aria-live="polite"></p>
               </form>
             </div>
@@ -704,7 +704,8 @@
           <button class="back-link" type="button" data-action="back-to-messages"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> All messages</button>
           <div class="page-heading"><div><p class="eyebrow">Conversation</p><h1 id="chat-title">Chat</h1></div></div>
           <div class="card chat-shell">
-            <div class="chat-head"><span class="avatar amber" id="chat-avatar">UM</span><div><strong id="chat-person">Rider</strong><div class="driver-note" id="chat-subtitle">Chat</div></div><button class="icon-button" type="button" aria-label="Open profile" data-screen-link="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
+            <div class="chat-head"><span class="avatar amber" id="chat-avatar">UM</span><div><strong id="chat-person">Rider</strong><div class="driver-note" id="chat-subtitle">Chat</div></div><button class="icon-button" type="button" id="contact-info-button" aria-label="View contact profile" title="View this person's profile"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></button></div>
+            <div class="card" id="contact-card" hidden style="margin:12px 17px 0;display:grid;gap:8px;padding:14px 16px"></div>
             <div class="chat-messages" id="chat-messages" aria-label="Messages"></div>
             <form class="chat-compose" id="chat-form"><label class="sr-only" for="chat-input">Message</label><input id="chat-input" placeholder="Type a message" autocomplete="off"><button class="button button-primary" type="submit" aria-label="Send message"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button></form>
           </div>
@@ -724,10 +725,7 @@
               </div>
               <label class="check-row"><input id="profile-notifications" name="notifications" type="checkbox" checked><span>Show me ride updates in the app</span></label>
               <div class="notice">Your display name is saved locally in a text file.</div>
-              <div style="display:flex;gap:10px;flex-wrap:wrap">
-                <button class="button button-outline" type="submit">Save profile</button>
-                <button class="button button-quiet" type="button" id="logout-button">Log out</button>
-              </div>
+              <button class="button button-outline" type="submit">Save profile</button>
               <p class="field-hint" id="profile-status" role="status" aria-live="polite"></p>
             </form>
             <aside>
@@ -738,6 +736,9 @@
               <div class="card" style="margin-top:12px"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></span><h3 style="margin-top:12px">Ride with respect</h3><p class="field-hint" style="margin-top:7px">Be clear about your plans, agree on pickup details, and treat every passenger with care.</p></div>
             </aside>
           </div>
+          <!-- Log out sits at the very bottom of the profile section, full
+               width, so it stays reachable on small mobile screens. -->
+          <button class="button button-outline" type="button" id="logout-button" style="width:100%;margin-top:16px">Log out</button>
         </section>
 
         <section class="screen" id="screen-assistant" aria-labelledby="assistant-title">
@@ -825,6 +826,12 @@
         const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
         return {
           getProfileJson: () => ok(profile),
+          getPeerProfileJson: (rawName) => {
+            const name = String(rawName || "").trim();
+            const found = state.profiles.find((item) => item.name.toLowerCase() === name.toLowerCase());
+            if (!found) return ok({ error: "That user does not have a profile." });
+            return ok({ name: found.name, faculty: found.faculty, matric: found.matric });
+          },
           loginJson: (rawMatric) => {
             const matric = String(rawMatric || "").trim();
             const found = state.profiles.find((item) => item.matric.toLowerCase() === matric.toLowerCase());
@@ -849,6 +856,19 @@
             if (!matric) return ok({ error: "Matric number is required." });
             if (matric.length > 20) return ok({ error: "Matric number is too long." });
             if (!/^[A-Za-z0-9/-]+$/.test(matric)) return ok({ error: "Matric number can only contain letters, digits, dashes, and slashes." });
+            // One matric number = one account, one name = one account. Reject
+            // sign-ups that would overwrite another user's profile, without
+            // revealing the other user's details. The name must match EXACTLY
+            // (not just by case) to edit an existing account, so a case change
+            // cannot be used to take over someone's matric number.
+            const byMatric = state.profiles.find((item) => item.matric.toLowerCase() === matric.toLowerCase());
+            if (byMatric && byMatric.name !== name) {
+              return ok({ error: "This matric number is already registered to another student." });
+            }
+            const byName = state.profiles.find((item) => item.name.toLowerCase() === name.toLowerCase());
+            if (byName && byName.matric.toLowerCase() !== matric.toLowerCase()) {
+              return ok({ error: "This name is already taken by another student. Try adding your initials or a nickname." });
+            }
             profile.name = name;
             profile.faculty = faculty;
             profile.matric = matric;
@@ -859,7 +879,12 @@
             persist();
             return ok(profile);
           },
-          getRidesJson: () => ok(state.rides),
+          // Reply count = chat messages linked to this ride (seat-request
+          // threads open with a message tagged with the ride id).
+          getRidesJson: () => ok(state.rides.map((ride) => ({
+            ...ride,
+            replies: state.messages.filter((message) => String(message.rideId) === String(ride.id)).length
+          }))),
           createRideJson: (vehicle, pickup, destination, date, time, seats, luggage, note) => {
             if (!profile.name) return ok({ error: "Create a profile before posting a ride." });
             if (!String(pickup || "").trim() || !String(destination || "").trim())
@@ -1135,10 +1160,39 @@
           person.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("");
         document.getElementById("chat-subtitle").textContent = subtitle;
         document.getElementById("chat-status").textContent = "";
+        // Hide the contact card until the user asks for it again.
+        document.getElementById("contact-card").hidden = true;
         previousScreen = "messages";
         setScreen("chat");
         renderChat();
       }
+
+      // The person icon on the chat header shows the contact's profile
+      // (name, faculty, matric number) so you can verify who you are talking to.
+      document.getElementById("contact-info-button").addEventListener("click", () => {
+        const card = document.getElementById("contact-card");
+        if (!card.hidden) { card.hidden = true; return; }
+        let peer;
+        try {
+          peer = callBackend("getPeerProfileJson", chatPartner);
+        } catch (error) {
+          card.innerHTML = `<p class="field-hint">${escapeHtml(error.message)}</p>`;
+          card.hidden = false;
+          return;
+        }
+        if (peer.error) {
+          card.innerHTML = `<p class="field-hint">${escapeHtml(peer.error)}</p>`;
+        } else {
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="avatar">${escapeHtml(peer.name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join(""))}</span>
+              <div><strong>${escapeHtml(peer.name)}</strong><div class="driver-note">${escapeHtml(peer.faculty || "University of Malaya community")}</div></div>
+            </div>
+            <p class="field-hint">Matric number: <strong>${escapeHtml(peer.matric)}</strong></p>
+            <p class="field-hint" style="margin-top:-4px">Verify these details with the person before travelling.</p>`;
+        }
+        card.hidden = false;
+      });
 
       function renderChat() {
         const container = document.getElementById("chat-messages");
@@ -1568,6 +1622,8 @@
           input.value = "";
           renderChat();
           loadConversations();
+          // Chat messages count as ride replies, so refresh the ride cards too.
+          loadRides();
         } catch (error) {
           document.getElementById("chat-status").textContent = error.message;
         }

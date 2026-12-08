@@ -73,9 +73,46 @@ public class ProfileStore {
         return null;
     }
 
+    // Finds a saved profile by its display name; null when not registered.
+    public synchronized Profile findByName(String name) {
+        Profile[] all = readAllProfiles();
+        for (int index = 0; index < all.length; index++) {
+            if (all[index].name.equalsIgnoreCase(name)) return all[index];
+        }
+        return null;
+    }
+
+    // Fields of another user (name, faculty, matric) so the chat screen can
+    // show who you are talking to. Empty strings when no such user exists.
+    public synchronized String[] readFieldsByName(String name) throws IOException {
+        String[] fields = new String[FIELD_COUNT];
+        fields[0] = "";
+        fields[1] = "";
+        fields[2] = "";
+        Profile profile = findByName(name);
+        if (profile == null) return fields;
+        fields[0] = profile.name;
+        fields[1] = profile.faculty;
+        fields[2] = profile.matric;
+        return fields;
+    }
+
     // Inserts a new profile or updates the existing one matched by matric,
-    // so editing your profile never duplicates it.
-    public synchronized void save(String name, String faculty, String matric) throws IOException {
+    // so editing your profile never duplicates it. Rejects a matric number
+    // already used by a different name, and a name already used by a
+    // different matric number.
+    public synchronized void save(String name, String faculty, String matric) throws IOException, InvalidRequestException {
+        Profile byMatric = find(matric);
+        Profile byName = findByName(name);
+        // Keep the other account's name and matric private in these messages.
+        // The name must match EXACTLY (not just by case) for a profile edit;
+        // otherwise a case change could be used to take over another account.
+        if (byMatric != null && !byMatric.name.equals(name)) {
+            throw new InvalidRequestException("This matric number is already registered to another student.");
+        }
+        if (byName != null && !byName.matric.equalsIgnoreCase(matric)) {
+            throw new InvalidRequestException("This name is already taken by another student. Try adding your initials or a nickname.");
+        }
         Profile[] all = readAllProfiles();
         int existing = -1;
         for (int index = 0; index < all.length; index++) {
@@ -138,7 +175,7 @@ public class ProfileStore {
         return readFields()[0];
     }
 
-    public synchronized void saveSession(String name, String faculty, String matric) throws IOException {
+    public synchronized void saveSession(String name, String faculty, String matric) throws IOException, InvalidRequestException {
         save(name, faculty, matric);
         setSession(matric);
     }

@@ -30,6 +30,26 @@ public final class App {
         }
     }
 
+    // Public profile of the person you are chatting with, used by the
+    // contact-info card on the chat screen so you can verify who is who.
+    public synchronized String getPeerProfileJson(String rawName) {
+        try {
+            String name = requiredText(rawName, "Contact name", 32);
+            String[] fields = profiles.readFieldsByName(name);
+            if (fields[0].isEmpty()) {
+                throw new InvalidRequestException("That user does not have a profile.");
+            }
+            return "{\"name\":" + jsonString(fields[0])
+                    + ",\"faculty\":" + jsonString(fields[1])
+                    + ",\"matric\":" + jsonString(fields[2]) + "}";
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not read the peer profile: " + exception.getMessage());
+            return errorJson("Could not read the contact profile.");
+        }
+    }
+
     // Logs in an existing user by matric number. Only the matric number is
     // needed because the full profile was saved at sign-up and never deleted.
     public synchronized String loginJson(String rawMatric) {
