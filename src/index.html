@@ -531,7 +531,6 @@
               <p class="eyebrow">A campus ride-share community</p>
               <h1 id="welcome-title">Your way there, together.</h1>
               <p>Find a campus carpool, share an open seat, and make the trip a little more connected. HopIn is designed for the UM community.</p>
-              <p class="field-hint">This single-device demo uses matric numbers without passwords. Account and message files stay on this computer.</p>
               <form id="signup-form">
                 <div class="field">
                   <label for="welcome-name">Username</label>
@@ -563,6 +562,11 @@
                   <input id="welcome-matric" name="matric" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required>
                   <p class="field-hint">Use a unique username and an eight-digit matric number. Both are saved locally.</p>
                 </div>
+                <div class="field">
+                  <label for="welcome-password">Password</label>
+                  <input id="welcome-password" name="password" type="password" maxlength="20" minlength="1" autocomplete="new-password" placeholder="Up to 20 letters" required>
+                  <p class="field-hint">Choose a password of up to 20 letters. You will need it to log in.</p>
+                </div>
                 <button class="button button-primary" type="submit">
                   Create account <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
                 </button>
@@ -576,6 +580,10 @@
                 <div class="field">
                   <label for="login-matric">Matric number</label>
                   <input id="login-matric" name="matric" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" pattern="[0-9]{8}" placeholder="8 digits" required>
+                </div>
+                <div class="field">
+                  <label for="login-password">Password</label>
+                  <input id="login-password" name="password" type="password" maxlength="20" autocomplete="current-password" placeholder="Your password" required>
                 </div>
                 <button class="button button-primary" type="submit">Log in</button>
                 <button class="back-link" id="show-signup" type="button">Back to sign up</button>
@@ -671,6 +679,7 @@
                 <div class="field"><label for="ride-date">Date</label><input id="ride-date" name="date" type="date" required></div>
                 <div class="field"><label for="ride-time">Pickup time</label><input id="ride-time" name="time" type="time" required></div>
                 <div class="field" id="seats-field"><label for="seats">Available seats</label><select id="seats" name="seats"><option value="1">1 seat</option><option value="2">2 seats</option><option value="3">3 seats</option><option value="4">4 seats</option></select></div>
+                <div class="field"><label for="numberplate">Numberplate</label><input id="numberplate" name="numberplate" maxlength="15" placeholder="e.g. WXY 1234" autocomplete="off" required><p class="field-hint">Enter the vehicle numberplate shown on the plate.</p></div>
                 <div class="field full" id="luggage-field">
                   <label class="check-row"><input id="luggage" name="luggage" type="checkbox"><span>There’s room for luggage</span></label>
                   <p class="field-hint">Motorcycle rides are limited to one passenger and do not support luggage.</p>
@@ -706,6 +715,7 @@
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup date &amp; time</span><strong id="detail-time"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg></span><div><span>Open seats</span><strong id="detail-seat-count"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span><div><span>Luggage</span><strong id="detail-luggage"></strong></div></div>
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-car"/></svg></span><div><span>Numberplate</span><strong id="detail-numberplate"></strong></div></div>
               </div>
             </article>
             <aside class="detail-side">
@@ -1158,6 +1168,7 @@
         document.getElementById("detail-time").textContent = formatRideDateTime(ride, true);
         document.getElementById("detail-seat-count").textContent = String(ride.seats);
         document.getElementById("detail-luggage").textContent = ride.luggage;
+        document.getElementById("detail-numberplate").textContent = ride.numberplate || "Not recorded";
         const note = document.getElementById("detail-note");
         note.textContent = ride.note;
         note.hidden = !ride.note;
@@ -1384,8 +1395,9 @@
         const matric = document.getElementById("welcome-matric").value.trim();
         const name = document.getElementById("welcome-name").value.trim();
         const faculty = document.getElementById("welcome-faculty").value;
+        const password = document.getElementById("welcome-password").value;
         try {
-          const profile = await callBackend("signup", { matric, name, faculty });
+          const profile = await callBackend("signup", { matric, name, faculty, password });
           await enterApp(profile);
         } catch (error) {
           document.getElementById("signup-status").textContent = error.message;
@@ -1410,7 +1422,8 @@
         if (!form.reportValidity()) return;
         try {
           const profile = await callBackend("login", {
-            matric: document.getElementById("login-matric").value.trim()
+            matric: document.getElementById("login-matric").value.trim(),
+            password: document.getElementById("login-password").value
           });
           await enterApp(profile);
         } catch (error) {

@@ -164,19 +164,12 @@ public final class NotificationStore {
         }
     }
 
-    private static String encode(String value) throws IOException {
-        try {
-            return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IOException("UTF-8 is not available.", exception);
-        }
+    private static String encode(String value) {
+        // Percent-encoding keeps tabs and newlines out of the tab-separated line.
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private static String decode(String value) {
-        try {
-            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IllegalArgumentException("UTF-8 is not available.", exception);
-        }
+        return URLDecoder.decode(value, StandardCharsets.UTF_8);
     }
 }

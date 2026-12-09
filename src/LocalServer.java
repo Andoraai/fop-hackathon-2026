@@ -20,6 +20,7 @@ public final class LocalServer {
     private HttpServer server;
 
     private static final class FormFields {
+        // Parallel arrays with a counter, as required by the course rules.
         private final String[] keys;
         private final String[] values;
         private final int count;
@@ -98,7 +99,7 @@ public final class LocalServer {
             String method = exchange.getRequestMethod();
             String origin = exchange.getRequestHeaders().getFirst("Origin");
             if (origin != null && !("http://127.0.0.1:" + PORT).equals(origin)) {
-                send(exchange, 403, "application/json; charset=utf-8", App.errorJson("Cross-origin requests are not allowed."));
+                sendJson(exchange, 403, App.errorJson("Cross-origin requests are not allowed."));
                 return;
             }
             if (path.startsWith("/api/")) {
@@ -106,28 +107,30 @@ public final class LocalServer {
             } else if ("GET".equals(method)) {
                 serveFile(exchange, path);
             } else {
-                send(exchange, 405, "application/json; charset=utf-8", App.errorJson("Method not allowed."));
+                sendJson(exchange, 405, App.errorJson("Method not allowed."));
             }
         } catch (IllegalArgumentException exception) {
-            send(exchange, 400, "application/json; charset=utf-8", App.errorJson(exception.getMessage()));
+            sendJson(exchange, 400, App.errorJson(exception.getMessage()));
         } catch (Exception exception) {
             System.err.println("Request failed: " + exception.getMessage());
-            send(exchange, 500, "application/json; charset=utf-8", App.errorJson("The local server could not complete the request."));
+            sendJson(exchange, 500, App.errorJson("The local server could not complete the request."));
         } finally {
             exchange.close();
         }
     }
 
+    // Routes each /api/ path to its App method; every branch replies directly.
     private void handleApi(HttpExchange exchange, String method, String path) throws IOException {
         String result;
         if ("GET".equals(method) && "/api/profile".equals(path)) {
             result = app.getProfileJson();
         } else if ("POST".equals(method) && "/api/signup".equals(path)) {
             FormFields fields = readForm(exchange);
-            result = app.registerAccount(fields.get("matric"), fields.get("name"), fields.get("faculty"));
+            result = app.registerAccount(fields.get("matric"), fields.get("name"), fields.get("faculty"),
+                    fields.get("password"));
         } else if ("POST".equals(method) && "/api/login".equals(path)) {
             FormFields fields = readForm(exchange);
-            result = app.loginAccount(fields.get("matric"));
+            result = app.loginAccount(fields.get("matric"), fields.get("password"));
         } else if ("POST".equals(method) && "/api/logout".equals(path)) {
             readForm(exchange);
             result = app.logout();
@@ -152,7 +155,7 @@ public final class LocalServer {
                 FormFields fields = readForm(exchange);
                 result = app.sendMessageJson(matric, fields.get("message"));
             } else {
-                send(exchange, 405, "application/json; charset=utf-8", App.errorJson("Method not allowed."));
+                sendJson(exchange, 405, App.errorJson("Method not allowed."));
                 return;
             }
         } else if ("GET".equals(method) && "/api/rides".equals(path)) {
@@ -163,55 +166,62 @@ public final class LocalServer {
             FormFields fields = readForm(exchange);
             result = app.createRideJson(fields.get("vehicle"), fields.get("pickup"), fields.get("destination"),
                     fields.get("date"), fields.get("time"), fields.get("seats"),
-                    parseBoolean(fields.get("luggage"), false), fields.get("note"));
+                    parseBoolean(fields.get("luggage"), false), fields.get("note"), fields.get("numberplate"));
         } else if ("POST".equals(method) && "/api/assistant".equals(path)) {
             FormFields fields = readForm(exchange);
-            try {
-                result = app.askAssistantJson(fields.get("question"));
-            } catch (IOException exception) {
-                System.err.println("AI request failed: " + exception.getMessage());
-                String message = exception.getMessage().startsWith("Set ILMU_")
-                        || exception.getMessage().startsWith("ILMU returned HTTP ")
-                        ? exception.getMessage()
-                        : "The AI provider could not complete the request. Check the connection and try again.";
-                send(exchange, 502, "application/json; charset=utf-8", App.errorJson(message));
-                return;
-            }
+            result = askAssistant(exchange, fields.get("question"));
+            if (result == null) return; // the assistant failure already replied with 502
         } else if (path.startsWith("/api/rides/")) {
-            String[] parts = path.substring("/api/rides/".length()).split("/");
-            if (parts.length == 2 && "GET".equals(method) && "passengers".equals(parts[1])) {
-                result = app.getRidePassengersJson(parseRideId(parts[0]));
-            } else if ("POST".equals(method)) {
-                readForm(exchange);
-                long rideId = parseRideId(parts[0]);
-                if (parts.length == 2 && ("request".equals(parts[1]) || "join".equals(parts[1]))) {
-                    result = app.requestRide(rideId);
-                } else if (parts.length == 2 && "leave".equals(parts[1])) {
-                    result = app.leaveRide(rideId);
-                } else if (parts.length == 2 && "cancel".equals(parts[1])) {
-                    result = app.cancelRide(rideId);
-                } else if (parts.length == 2 && "reply".equals(parts[1])) {
-                    result = app.getRideReplyRecipientJson(rideId);
-                } else if (parts.length == 4 && "requests".equals(parts[1])
-                        && "approve".equals(parts[3])) {
-                    result = app.approveRideRequest(rideId, parts[2]);
-                } else if (parts.length == 4 && "requests".equals(parts[1])
-                        && "decline".equals(parts[3])) {
-                    result = app.declineRideRequest(rideId, parts[2]);
-                } else {
-                    send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
-                    return;
-                }
-            } else {
-                send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
-                return;
-            }
+            result = handleRideAction(exchange, method, path.substring("/api/rides/".length()));
+            if (result == null) return; // the route already replied with an error status
         } else {
-            send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
+            sendJson(exchange, 404, App.errorJson("API endpoint not found."));
             return;
         }
-        int status = result.startsWith("{\"error\":") ? 400 : 200;
-        send(exchange, status, "application/json; charset=utf-8", result);
+        sendJson(exchange, result.startsWith("{\"error\":") ? 400 : 200, result);
+    }
+
+    // Ride sub-routes: /api/rides/{id}/request|leave|cancel|reply|passengers
+    // and /api/rides/{id}/requests/{matric}/approve|decline.
+    private String handleRideAction(HttpExchange exchange, String method, String tail) throws IOException {
+        String[] parts = tail.split("/");
+        long rideId = parseRideId(parts[0]);
+        if (parts.length == 2 && "GET".equals(method) && "passengers".equals(parts[1])) {
+            return app.getRidePassengersJson(rideId);
+        }
+        if (!"POST".equals(method)) {
+            sendJson(exchange, 404, App.errorJson("API endpoint not found."));
+            return null;
+        }
+        readForm(exchange);
+        if (parts.length == 2 && ("request".equals(parts[1]) || "join".equals(parts[1]))) {
+            return app.requestRide(rideId);
+        }
+        if (parts.length == 2 && "leave".equals(parts[1])) return app.leaveRide(rideId);
+        if (parts.length == 2 && "cancel".equals(parts[1])) return app.cancelRide(rideId);
+        if (parts.length == 2 && "reply".equals(parts[1])) return app.getRideReplyRecipientJson(rideId);
+        if (parts.length == 4 && "requests".equals(parts[1])) {
+            if ("approve".equals(parts[3])) return app.approveRideRequest(rideId, parts[2]);
+            if ("decline".equals(parts[3])) return app.declineRideRequest(rideId, parts[2]);
+        }
+        sendJson(exchange, 404, App.errorJson("API endpoint not found."));
+        return null;
+    }
+
+    // Returns the JSON result, or null after replying with a 502 error itself.
+    private String askAssistant(HttpExchange exchange, String question) throws IOException {
+        try {
+            return app.askAssistantJson(question);
+        } catch (IOException exception) {
+            System.err.println("AI request failed: " + exception.getMessage());
+            // Only configuration and provider errors reach the user verbatim.
+            String message = exception.getMessage().startsWith("Set ILMU_")
+                    || exception.getMessage().startsWith("ILMU returned HTTP ")
+                    ? exception.getMessage()
+                    : "The AI provider could not complete the request. Check the connection and try again.";
+            sendJson(exchange, 502, App.errorJson(message));
+            return null;
+        }
     }
 
     private static long parseRideId(String value) {
@@ -236,7 +246,7 @@ public final class LocalServer {
             if (total > MAX_REQUEST_BYTES) throw new IllegalArgumentException("Request data is too large.");
             bytes.write(buffer, 0, length);
         }
-        String body = bytes.toString(StandardCharsets.UTF_8.name());
+        String body = bytes.toString(StandardCharsets.UTF_8);
         String[] keys = new String[16];
         String[] values = new String[16];
         int formCount = 0;
@@ -260,8 +270,8 @@ public final class LocalServer {
 
     private static String decodeForm(String value) {
         try {
-            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
-        } catch (IllegalArgumentException | java.io.UnsupportedEncodingException exception) {
+            return URLDecoder.decode(value, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException exception) {
             throw new IllegalArgumentException("Invalid form encoding.");
         }
     }
@@ -295,6 +305,10 @@ public final class LocalServer {
                 : name.endsWith(".js") ? "text/javascript; charset=utf-8"
                 : "application/octet-stream";
         send(exchange, 200, type, Files.readAllBytes(file.toPath()));
+    }
+
+    private static void sendJson(HttpExchange exchange, int status, String json) throws IOException {
+        send(exchange, status, "application/json; charset=utf-8", json);
     }
 
     private static void send(HttpExchange exchange, int status, String contentType, String text) throws IOException {

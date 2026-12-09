@@ -46,6 +46,8 @@ public final class App {
     private void loadUserRideStore() throws IOException {
         String matric = accounts.getCurrentMatric();
         userRides = new UserRideStore(new File(userRideDirectory, matric.isEmpty() ? "guest" : matric));
+        // Drop saved requests whose ride post was deleted, so the UI never
+        // shows rides that cannot be resolved.
         for (long rideId : userRides.getRideIds()) {
             try {
                 rides.find(rideId);
@@ -64,10 +66,12 @@ public final class App {
         }
     }
 
-    public synchronized String registerAccount(String rawMatric, String rawName, String rawFaculty) {
+    public synchronized String registerAccount(String rawMatric, String rawName, String rawFaculty,
+            String rawPassword) {
         try {
             ProfileStore.Profile profile = accounts.register(
-                    rawMatric, requiredText(rawName, "Username", 32), optionalFaculty(rawFaculty, ""), "", true);
+                    rawMatric, requiredText(rawName, "Username", 32), optionalFaculty(rawFaculty, ""), "",
+                    true, requiredText(rawPassword, "Password", 20));
             loadUserRideStore();
             return profileJson(profile);
         } catch (InvalidRequestException exception) {
@@ -78,9 +82,9 @@ public final class App {
         }
     }
 
-    public synchronized String loginAccount(String rawMatric) {
+    public synchronized String loginAccount(String rawMatric, String rawPassword) {
         try {
-            ProfileStore.Profile profile = accounts.login(rawMatric);
+            ProfileStore.Profile profile = accounts.login(rawMatric, rawPassword);
             loadUserRideStore();
             return profileJson(profile);
         } catch (InvalidRequestException exception) {
@@ -115,7 +119,8 @@ public final class App {
                     requiredText(rawName, "Username", 32),
                     optionalFaculty(faculty, current.faculty),
                     optionalText(bio, "About you", 180),
-                    notifications);
+                    notifications,
+                    current.getPassword());
             accounts.saveCurrent(profile);
             return profileJson(profile);
         } catch (InvalidRequestException exception) {
@@ -357,6 +362,8 @@ public final class App {
         return json.append("]}").toString();
     }
 
+    // Picks up to MAX_ASSISTANT_RIDES rides with available seats today or later,
+    // ranked by keyword overlap with the question, then by earliest pickup time.
     private synchronized AssistantService.Candidate[] findAssistantCandidates(String question) {
         if (isSmallTalk(question)) return new AssistantService.Candidate[0];
         RidePost[] records = rides.getAll();
@@ -367,13 +374,14 @@ public final class App {
         for (RidePost ride : records) {
             if (ride.getAvailableSeats() < 1 || LocalDate.parse(ride.getDate()).isBefore(today)) continue;
             int score = matchesQuestion(question, ride);
+            // Insertion sort, highest score first; ties go to the earlier pickup.
             int position = count;
             while (position > 0 && (score > scores[position - 1]
                     || (score == scores[position - 1]
                             && pickupDateTime(ride).compareTo(pickupDateTime(candidates[position - 1])) < 0))) {
                 position--;
             }
-            if (position == MAX_ASSISTANT_RIDES) continue;
+            if (position == MAX_ASSISTANT_RIDES) continue; // ranked below the top 25
             int last = Math.min(count, MAX_ASSISTANT_RIDES - 1);
             for (int shift = last; shift > position; shift--) {
                 candidates[shift] = candidates[shift - 1];
@@ -452,18 +460,18 @@ public final class App {
             }
             if (ride.getAvailableSeats() < 1) throw new InvalidRequestException("This ride is full.");
             userRides.addPending(rideId, profile.name);
+            // The request itself is already saved; only the driver notification
+            // is best-effort, so a notification failure becomes a warning.
             String warning = "";
-            if (!ride.getOwnerMatric().isEmpty()) {
-                try {
-                    ProfileStore.Profile owner = accounts.find(ride.getOwnerMatric());
-                    warning = notifyRideUser(owner, profile, "request",
-                            ride.getPickup() + " to " + ride.getDestination(),
-                            "Your request was saved, but the driver could not be notified.");
-                } catch (IOException exception) {
-                    System.err.println("Ride request was saved, but the driver profile could not be read: "
-                            + exception.getMessage());
-                    warning = "Your request was saved, but the driver could not be notified.";
-                }
+            try {
+                ProfileStore.Profile owner = accounts.find(ride.getOwnerMatric());
+                warning = notifyRideUser(owner, profile, "request",
+                        ride.getPickup() + " to " + ride.getDestination(),
+                        "Your request was saved, but the driver could not be notified.");
+            } catch (IOException exception) {
+                System.err.println("Ride request was saved, but the driver profile could not be read: "
+                        + exception.getMessage());
+                warning = "Your request was saved, but the driver could not be notified.";
             }
             return withWarning(rideJson(ride), warning);
         } catch (InvalidRequestException exception) {
@@ -488,6 +496,8 @@ public final class App {
             if (ride.getAvailableSeats() < 1) throw new InvalidRequestException("This ride is full.");
 
             rides.bookSeat(rideId);
+            // If saving the approval fails, put the booked seat back unless the
+            // same passenger is already approved from an earlier write.
             try {
                 passengerRides.approve(rideId);
             } catch (IOException | InvalidRequestException exception) {
@@ -615,11 +625,11 @@ public final class App {
     }
 
     public synchronized String createRideJson(String vehicle, String pickup, String destination, String date,
-            String time, String seatValue, boolean luggage, String note) {
+            String time, String seatValue, boolean luggage, String note, String numberplate) {
         try {
             ProfileStore.Profile profile = requireCurrentProfile();
             RidePost ride = rides.add(vehicle, pickup, destination, date,
-                    time, seatValue, profile.name, profile.matric, luggage, note);
+                    time, seatValue, profile.name, numberplate, profile.matric, luggage, note);
             return rideJson(ride);
         } catch (InvalidRequestException exception) {
             return errorJson(exception.getMessage());
@@ -662,6 +672,7 @@ public final class App {
                 + "\"canRequest\":" + (!owned && !ride.getOwnerMatric().isEmpty()) + ","
                 + "\"canReply\":" + (!owned && !ride.getOwnerMatric().isEmpty()) + ","
                 + "\"driver\":" + jsonString(ride.getDriver()) + ","
+                + "\"numberplate\":" + jsonString(ride.getNumberplate()) + ","
                 + "\"initials\":" + jsonString(initials(ride.getDriver())) + ","
                 + "\"replies\":0,"
                 + "\"luggage\":" + jsonString(luggage) + ","
@@ -719,6 +730,7 @@ public final class App {
         return false;
     }
 
+    // Splices a "warning" field into a JSON object that ends with "}".
     private static String withWarning(String json, String warning) {
         if (warning.isEmpty()) return json;
         return json.substring(0, json.length() - 1) + ",\"warning\":" + jsonString(warning) + "}";

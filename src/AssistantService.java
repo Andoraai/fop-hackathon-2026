@@ -71,16 +71,17 @@ final class AssistantService {
 
     Answer ask(String question, Candidate[] candidates) throws IOException {
         String apiKey = configurationValue("ILMU_API_KEY");
-        String model = configurationValue("ILMU_MODEL");
-        if (model == null || model.isBlank()) model = DEFAULT_MODEL;
         if (apiKey == null || apiKey.isBlank()) {
             throw new IOException("Set ILMU_API_KEY in the environment or project .env file before starting the Java server.");
         }
-        if (model == null || !model.matches("[A-Za-z0-9._-]{1,80}")) {
-            throw new IOException("Set ILMU_MODEL to a valid model name before starting the Java server.");
-        }
         if (apiKey.indexOf('\r') >= 0 || apiKey.indexOf('\n') >= 0) {
             throw new IOException("ILMU_API_KEY contains invalid characters.");
+        }
+        String model = configurationValue("ILMU_MODEL");
+        if (model == null || model.isBlank()) model = DEFAULT_MODEL;
+        // The model name is embedded in the request JSON, so keep it to safe characters.
+        if (!model.matches("[A-Za-z0-9._-]{1,80}")) {
+            throw new IOException("Set ILMU_MODEL to a valid model name before starting the Java server.");
         }
 
         HttpRequest request = HttpRequest.newBuilder(ENDPOINT)

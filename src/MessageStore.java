@@ -51,13 +51,13 @@ public final class MessageStore {
                         throw new IllegalArgumentException("Invalid message record.");
                     }
                     long sentAt = Long.parseLong(fields[1]);
-                    String text = URLDecoder.decode(fields[2], StandardCharsets.UTF_8.name());
+                    String text = URLDecoder.decode(fields[2], StandardCharsets.UTF_8);
                     if (sentAt < 0 || text.isEmpty() || text.length() > 1000 || count == MAX_MESSAGES) {
                         throw new IllegalArgumentException("Invalid message record.");
                     }
                     messages[count] = new Message(fields[0], text, sentAt, count + 1);
                     count++;
-                } catch (IllegalArgumentException | java.io.UnsupportedEncodingException exception) {
+                } catch (IllegalArgumentException exception) {
                     System.err.println("Skipping a damaged message in " + file.getName() + ".");
                 }
             }
@@ -101,13 +101,9 @@ public final class MessageStore {
         }
 
         long sentAt = System.currentTimeMillis();
-        String line;
-        try {
-            line = senderMatric + "\t" + sentAt + "\t"
-                    + URLEncoder.encode(text, StandardCharsets.UTF_8.name()) + System.lineSeparator();
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IOException("UTF-8 is not available.", exception);
-        }
+        // Percent-encoding keeps tabs and newlines out of the tab-separated line.
+        String line = senderMatric + "\t" + sentAt + "\t"
+                + URLEncoder.encode(text, StandardCharsets.UTF_8) + System.lineSeparator();
         try (FileOutputStream output = new FileOutputStream(conversationFile(senderMatric, recipientMatric), true)) {
             output.write(line.getBytes(StandardCharsets.UTF_8));
         }

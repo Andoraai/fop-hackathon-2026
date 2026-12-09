@@ -27,25 +27,39 @@ public final class AccountStore {
     }
 
     public synchronized ProfileStore.Profile register(String rawMatric, String name, String faculty, String bio,
-            boolean notifications) throws IOException, InvalidRequestException {
+            boolean notifications, String password) throws IOException, InvalidRequestException {
         String matric = validateMatric(rawMatric);
+        String cleanPassword = validatePassword(password);
         File file = profileFile(matric);
         if (file.exists()) throw new InvalidRequestException("An account already uses this matric number. Log in instead.");
         if (usernameExists(name, "")) throw new InvalidRequestException("That username is already in use.");
         if (countAccounts() >= MAX_ACCOUNTS) throw new InvalidRequestException("Account storage is full.");
 
-        ProfileStore.Profile profile = new ProfileStore.Profile(matric, name, faculty, bio, notifications);
+        ProfileStore.Profile profile = new ProfileStore.Profile(matric, name, faculty, bio, notifications,
+                cleanPassword);
         new ProfileStore(file).save(profile);
         activate(matric);
         return profile;
     }
 
-    public synchronized ProfileStore.Profile login(String rawMatric) throws IOException, InvalidRequestException {
+    public synchronized ProfileStore.Profile login(String rawMatric, String password)
+            throws IOException, InvalidRequestException {
         String matric = validateMatric(rawMatric);
+        String cleanPassword = validatePassword(password);
         if (!profileFile(matric).isFile()) {
             throw new InvalidRequestException("No account was found for that matric number.");
         }
         ProfileStore.Profile profile = readProfile(matric);
+        // Legacy accounts saved before passwords existed get the entered password
+        // as theirs on first login; every later login must match it.
+        if (profile.getPassword().isEmpty()) {
+            ProfileStore.Profile updated = new ProfileStore.Profile(profile.matric, profile.name,
+                    profile.faculty, profile.bio, profile.notifications, cleanPassword);
+            new ProfileStore(profileFile(matric)).save(updated);
+            profile = updated;
+        } else if (!profile.getPassword().equals(cleanPassword)) {
+            throw new InvalidRequestException("That password is incorrect.");
+        }
         activate(matric);
         return profile;
     }
@@ -103,6 +117,19 @@ public final class AccountStore {
         String matric = rawMatric == null ? "" : rawMatric.trim();
         if (!isValidMatric(matric)) throw new InvalidRequestException("Matric number must be exactly 8 digits.");
         return matric;
+    }
+
+    // Passwords are limited to 1..20 letters as required by the sign-up rules.
+    private static String validatePassword(String rawPassword) throws InvalidRequestException {
+        String password = rawPassword == null ? "" : rawPassword.trim();
+        if (password.isEmpty()) throw new InvalidRequestException("Password is required.");
+        if (password.length() > 20) throw new InvalidRequestException("Password must be at most 20 letters.");
+        for (int index = 0; index < password.length(); index++) {
+            if (Character.isISOControl(password.charAt(index))) {
+                throw new InvalidRequestException("Password contains unsupported characters.");
+            }
+        }
+        return password;
     }
 
     private ProfileStore.Profile readProfile(String matric) throws IOException {
@@ -164,6 +191,6 @@ public final class AccountStore {
     }
 
     private static ProfileStore.Profile emptyProfile() {
-        return new ProfileStore.Profile("", "", "", "", true);
+        return new ProfileStore.Profile("", "", "", "", true, "");
     }
 }

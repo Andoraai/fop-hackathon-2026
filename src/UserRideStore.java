@@ -125,7 +125,7 @@ public class UserRideStore {
                     throw new IllegalArgumentException("Invalid ride request status.");
                 }
                 rideIds[count] = rideId;
-                usernames[count] = URLDecoder.decode(fields[1], StandardCharsets.UTF_8.name());
+                usernames[count] = URLDecoder.decode(fields[1], StandardCharsets.UTF_8);
                 requestedAt[count] = Long.parseLong(fields[2]);
                 statuses[count] = status;
                 count++;
@@ -141,13 +141,9 @@ public class UserRideStore {
     private void saveEntry(int index) throws IOException {
         File file = bookingFile(rideIds[index]);
         File temporary = new File(directory, rideIds[index] + ".tmp");
-        String record;
-        try {
-            record = rideIds[index] + "\t" + URLEncoder.encode(usernames[index], StandardCharsets.UTF_8.name())
-                    + "\t" + requestedAt[index] + "\t" + statuses[index] + System.lineSeparator();
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IOException("UTF-8 is not available.", exception);
-        }
+        // Percent-encoding keeps tabs out of the tab-separated record.
+        String record = rideIds[index] + "\t" + URLEncoder.encode(usernames[index], StandardCharsets.UTF_8)
+                + "\t" + requestedAt[index] + "\t" + statuses[index] + System.lineSeparator();
         try (FileOutputStream output = new FileOutputStream(temporary, false)) {
             output.write(record.getBytes(StandardCharsets.UTF_8));
         }

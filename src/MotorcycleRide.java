@@ -5,8 +5,8 @@ public final class MotorcycleRide extends RidePost {
     }
 
     public MotorcycleRide(long id, String pickup, String destination, String date, String time,
-            String driver, String ownerMatric, String note) {
-        super(id, pickup, destination, date, time, driver, ownerMatric, note, 1, false);
+            String driver, String numberplate, String ownerMatric, String note) {
+        super(id, pickup, destination, date, time, driver, numberplate, ownerMatric, note, 1, false);
     }
 
     @Override

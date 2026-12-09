@@ -13,6 +13,8 @@ import java.net.URLEncoder;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+// Keeps every ride post in its own text file and in one in-memory array
+// (no Collections classes, per the course rules).
 public class RideStore {
     private static final int MAX_RIDES = 5000;
     private final File directory;
@@ -43,13 +45,14 @@ public class RideStore {
     }
 
     public synchronized RidePost add(String vehicle, String pickup, String destination, String date, String time,
-            String seatValue, String driver, String ownerMatric, boolean luggage, String note)
+            String seatValue, String driver, String numberplate, String ownerMatric, boolean luggage, String note)
             throws IOException, InvalidRequestException {
         String cleanPickup = required(pickup, "Pickup point", 100);
         String cleanDestination = required(destination, "Destination", 100);
         String cleanDate = required(date, "Date", 10);
         String cleanTime = required(time, "Pickup time", 5);
         String cleanDriver = required(driver, "Driver name", 32);
+        String cleanNumberplate = required(numberplate, "Numberplate", 15);
         String cleanOwnerMatric = ownerMatric == null ? "" : ownerMatric.trim();
         if (!cleanOwnerMatric.isEmpty() && !AccountStore.isValidMatric(cleanOwnerMatric)) {
             throw new InvalidRequestException("Matric number must be exactly 8 digits.");
@@ -71,10 +74,10 @@ public class RideStore {
                 throw new InvalidRequestException("A car ride must have between 1 and 4 seats.");
             }
             ride = new CarRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanOwnerMatric, cleanNote, seats, luggage);
+                    cleanDriver, cleanNumberplate, cleanOwnerMatric, cleanNote, seats, luggage);
         } else if ("motorcycle".equals(vehicle)) {
             ride = new MotorcycleRide(nextId, cleanPickup, cleanDestination, cleanDate, cleanTime,
-                    cleanDriver, cleanOwnerMatric, cleanNote);
+                    cleanDriver, cleanNumberplate, cleanOwnerMatric, cleanNote);
         } else {
             throw new InvalidRequestException("Choose a supported vehicle type.");
         }
@@ -164,11 +167,48 @@ public class RideStore {
             if (line == null || reader.readLine() != null) {
                 throw new IllegalArgumentException("Ride file must contain one record.");
             }
-            String[] fields = line.split("\t", -1);
-            if ((fields.length != 11 && fields.length != 12) || Long.parseLong(fields[0]) != fileId) {
-                throw new IllegalArgumentException("Invalid ride record.");
-            }
+            return parseRecord(fileId, line);
+        }
+    }
 
+    // Line layout: id, vehicle, pickup, destination, date, time, seats, driver,
+    // then 5..8: numberplate and owner matric in either order (older files
+    // have only luggage + note + status), then luggage, note, status.
+    // Field-position scheme: the trailing luggage, note, and status fields are
+    // fixed, so the optional numberplate/owner fields sit just before them.
+    private static RidePost parseRecord(long fileId, String line) {
+        String[] fields = line.split("\t", -1);
+        if (fields.length < 11 || fields.length > 13) {
+            throw new IllegalArgumentException("Invalid ride record.");
+        }
+        int extras = fields.length - 11; // 0, 1, or 2 optional fields
+        int luggageIndex = 8 + extras;
+        int noteIndex = luggageIndex + 1;
+        String numberplate = "";
+        String ownerMatric = "";
+        if (extras == 2) {
+            numberplate = decode(fields[8]);
+            ownerMatric = decode(fields[9]);
+        } else if (extras == 1) {
+            // A 12-field line is either a numberplate or an owner matric;
+            // an owner is exactly 8 digits, a numberplate is anything else.
+            if (AccountStore.isValidMatric(decode(fields[8]))) ownerMatric = decode(fields[8]);
+            else numberplate = decode(fields[8]);
+        }
+        try {
+            long recordId = Long.parseLong(fields[0]);
+            // Cross-check the file name against the record before trusting it.
+            if (recordId != fileId) throw new IllegalArgumentException("Invalid ride record.");
+            if (!ownerMatric.isEmpty() && !AccountStore.isValidMatric(ownerMatric)) {
+                throw new IllegalArgumentException("Invalid ride owner.");
+            }
+            if (extras == 2 && numberplate.isEmpty()) {
+                throw new IllegalArgumentException("Invalid numberplate.");
+            }
+            if (!"true".equals(fields[luggageIndex]) && !"false".equals(fields[luggageIndex])) {
+                throw new IllegalArgumentException("Invalid luggage setting.");
+            }
+            boolean luggage = Boolean.parseBoolean(fields[luggageIndex]);
             String vehicle = decode(fields[1]);
             String pickup = decode(fields[2]);
             String destination = decode(fields[3]);
@@ -176,25 +216,17 @@ public class RideStore {
             String time = decode(fields[5]);
             int seats = Integer.parseInt(fields[6]);
             String driver = decode(fields[7]);
-            String ownerMatric = fields.length == 12 ? decode(fields[8]) : "";
-            if (!ownerMatric.isEmpty() && !AccountStore.isValidMatric(ownerMatric)) {
-                throw new IllegalArgumentException("Invalid ride owner.");
-            }
-            int luggageIndex = fields.length == 12 ? 9 : 8;
-            int noteIndex = fields.length == 12 ? 10 : 9;
-            if (!"true".equals(fields[luggageIndex]) && !"false".equals(fields[luggageIndex])) {
-                throw new IllegalArgumentException("Invalid luggage setting.");
-            }
-            boolean luggage = Boolean.parseBoolean(fields[luggageIndex]);
             String note = decode(fields[noteIndex]);
             String status = fields[noteIndex + 1];
             LocalDate.parse(date);
             LocalTime.parse(time);
             RidePost ride;
             if ("car".equals(vehicle) && seats >= 0 && seats <= 4) {
-                ride = new CarRide(fileId, pickup, destination, date, time, driver, ownerMatric, note, seats, luggage);
+                ride = new CarRide(fileId, pickup, destination, date, time, driver, numberplate, ownerMatric,
+                        note, seats, luggage);
             } else if ("motorcycle".equals(vehicle) && seats >= 0 && seats <= 1 && !luggage) {
-                ride = new MotorcycleRide(fileId, pickup, destination, date, time, driver, ownerMatric, note);
+                ride = new MotorcycleRide(fileId, pickup, destination, date, time, driver, numberplate,
+                        ownerMatric, note);
             } else {
                 throw new IllegalArgumentException("Invalid vehicle or seat count.");
             }
@@ -206,10 +238,8 @@ public class RideStore {
             }
             ride.restoreState(seats, status);
             return ride;
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException | java.time.format.DateTimeParseException exception) {
             throw new IllegalArgumentException("Invalid ride record.", exception);
-        } catch (java.time.format.DateTimeParseException exception) {
-            throw new IllegalArgumentException("Invalid ride date or time.", exception);
         }
     }
 
@@ -223,19 +253,17 @@ public class RideStore {
             ride.getTime(),
             Integer.toString(ride.getAvailableSeats()),
             ride.getDriver(),
+            ride.getNumberplate(),
             ride.getOwnerMatric(),
             Boolean.toString(ride.hasLuggage()),
             ride.getNote(),
             ride.getStatus()
         };
         StringBuilder record = new StringBuilder();
-        try {
-            for (int index = 0; index < fields.length; index++) {
-                if (index > 0) record.append('\t');
-                record.append(URLEncoder.encode(fields[index], StandardCharsets.UTF_8.name()));
-            }
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IOException("UTF-8 is not available.", exception);
+        for (int index = 0; index < fields.length; index++) {
+            if (index > 0) record.append('\t');
+            // Percent-encoding keeps tabs and newlines out of the tab-separated record.
+            record.append(URLEncoder.encode(fields[index], StandardCharsets.UTF_8));
         }
 
         File file = rideFile(ride.getId());
@@ -288,10 +316,6 @@ public class RideStore {
     }
 
     private static String decode(String value) {
-        try {
-            return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
-        } catch (java.io.UnsupportedEncodingException exception) {
-            throw new IllegalArgumentException("UTF-8 is not available.", exception);
-        }
+        return URLDecoder.decode(value, StandardCharsets.UTF_8);
     }
 }

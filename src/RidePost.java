@@ -6,6 +6,7 @@ public abstract class RidePost {
     private final String date;
     private final String time;
     private final String driver;
+    private final String numberplate;
     private final String ownerMatric;
     private final String note;
     protected int seats;
@@ -14,17 +15,18 @@ public abstract class RidePost {
 
     protected RidePost(long id, String pickup, String destination, String date, String time,
             String driver, String note, int seats, boolean luggage) {
-        this(id, pickup, destination, date, time, driver, "", note, seats, luggage);
+        this(id, pickup, destination, date, time, driver, "", "", note, seats, luggage);
     }
 
     protected RidePost(long id, String pickup, String destination, String date, String time,
-            String driver, String ownerMatric, String note, int seats, boolean luggage) {
+            String driver, String numberplate, String ownerMatric, String note, int seats, boolean luggage) {
         this.id = id;
         this.pickup = pickup;
         this.destination = destination;
         this.date = date;
         this.time = time;
         this.driver = driver;
+        this.numberplate = numberplate;
         this.ownerMatric = ownerMatric;
         this.note = note;
         this.seats = seats;
@@ -38,6 +40,7 @@ public abstract class RidePost {
     public String getDate() { return date; }
     public String getTime() { return time; }
     public String getDriver() { return driver; }
+    public String getNumberplate() { return numberplate; }
     public String getOwnerMatric() { return ownerMatric; }
     public String getNote() { return note; }
     public String getStatus() { return status; }
