@@ -15,8 +15,6 @@ fixed University of Malaya dropdown.
 appear on the ride details page and can leave with confirmation; each account can have up to two pending or approved rides.
 - Ride Cancellation: Ride owners can remove their posts and review pending requests and approved passengers.
 Older ride files without an account owner can still be viewed, but must be reposted to accept requests.
-- Cost & Carbon Split Calculator: automatically splits estimated petrol/toll costs among riders and calculates exact CO2 saved
-per person compared to driving solo.
 - AI Assistant: Answers commute questions and searches locally saved rides through ILMU's `ilmu-glm-5.3` model. The weekly sustainability report
 is a future feature and is not implemented.
 
