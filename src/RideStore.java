@@ -99,10 +99,18 @@ public class RideStore {
         return ride;
     }
 
-    public synchronized void restoreBookedSeat(long id) throws IOException, InvalidRequestException {
+    public synchronized void restoreBookedSeat(long id, boolean anotherPassengerJoined)
+            throws IOException, InvalidRequestException {
         RidePost ride = find(id);
-        ride.restoreSeat();
-        save(ride);
+        int previousSeats = ride.getAvailableSeats();
+        String previousStatus = ride.getStatus();
+        ride.restoreSeat(anotherPassengerJoined);
+        try {
+            save(ride);
+        } catch (IOException exception) {
+            ride.restoreState(previousSeats, previousStatus);
+            throw exception;
+        }
     }
 
     public synchronized void remove(long id) throws IOException, InvalidRequestException {

@@ -131,7 +131,7 @@ public final class App {
         StringBuilder json = new StringBuilder("[");
         for (int index = 0; index < records.length; index++) {
             if (index > 0) json.append(',');
-            json.append(rideJson(records[index], userRides.contains(records[index].getId())));
+            json.append(rideJson(records[index]));
         }
         return json.append(']').toString();
     }
@@ -185,22 +185,44 @@ public final class App {
         try {
             ProfileStore.Profile current = requireCurrentProfile();
             ProfileStore.Profile other = findOtherAccount(rawOtherMatric, current.matric);
-            MessageStore.Message message = messages.send(current.matric, other.matric, text);
-            String warning = "";
-            try {
-                notifications.add(other.matric, "message", current.matric, current.name, "");
-            } catch (IOException | InvalidRequestException exception) {
-                System.err.println("Message was saved, but its notification could not be saved: "
-                        + exception.getMessage());
-                warning = "Message sent, but its notification could not be saved.";
-            }
-            return withWarning("{\"sent\":true,\"sentAt\":" + message.sentAt + "}", warning);
+            return sendMessage(current, other, text, "");
         } catch (InvalidRequestException exception) {
             return errorJson(exception.getMessage());
         } catch (IOException exception) {
             System.err.println("Could not save message: " + exception.getMessage());
             return errorJson("Could not save the message.");
         }
+    }
+
+    public synchronized String getRideReplyRecipientJson(long rideId) {
+        try {
+            ProfileStore.Profile current = requireCurrentProfile();
+            RidePost ride = rides.find(rideId);
+            if (ride.getOwnerMatric().isEmpty()) {
+                throw new InvalidRequestException("This driver cannot receive HopIn messages.");
+            }
+            ProfileStore.Profile driver = findOtherAccount(ride.getOwnerMatric(), current.matric);
+            return "{\"otherMatric\":" + jsonString(driver.matric) + "}";
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not find ride post driver: " + exception.getMessage());
+            return errorJson("Could not open a conversation with the driver.");
+        }
+    }
+
+    private String sendMessage(ProfileStore.Profile sender, ProfileStore.Profile recipient, String text,
+            String extraFields) throws IOException, InvalidRequestException {
+        MessageStore.Message message = messages.send(sender.matric, recipient.matric, text);
+        String warning = "";
+        try {
+            notifications.add(recipient.matric, "message", sender.matric, sender.name, "");
+        } catch (IOException | InvalidRequestException exception) {
+            System.err.println("Message was saved, but its notification could not be saved: "
+                    + exception.getMessage());
+            warning = "Message sent, but its notification could not be saved.";
+        }
+        return withWarning("{\"sent\":true,\"sentAt\":" + message.sentAt + extraFields + "}", warning);
     }
 
     public synchronized String getUnreadCountsJson() {
@@ -265,13 +287,45 @@ public final class App {
         for (long id : ids) {
             try {
                 if (written > 0) json.append(',');
-                json.append(rideJson(rides.find(id), true));
+                json.append(rideJson(rides.find(id)));
                 written++;
             } catch (InvalidRequestException exception) {
                 System.err.println("A saved user ride has no ride post: " + id);
             }
         }
         return json.append(']').toString();
+    }
+
+    public synchronized String getRidePassengersJson(long rideId) {
+        try {
+            ProfileStore.Profile current = requireCurrentProfile();
+            RidePost ride = rides.find(rideId);
+            if (!current.matric.equals(ride.getOwnerMatric())) {
+                throw new InvalidRequestException("Only the ride owner can view passenger requests.");
+            }
+            File[] directories = userRideDirectory.listFiles();
+            if (directories == null) throw new IOException("Could not read ride requests.");
+            StringBuilder json = new StringBuilder("[");
+            int written = 0;
+            for (File directory : directories) {
+                String matric = directory.getName();
+                if (!directory.isDirectory() || !AccountStore.isValidMatric(matric)) continue;
+                UserRideStore passengerRides = new UserRideStore(directory);
+                for (UserRideStore.Entry entry : passengerRides.getEntries()) {
+                    if (entry.rideId != rideId) continue;
+                    if (written++ > 0) json.append(',');
+                    json.append("{\"matric\":").append(jsonString(matric))
+                            .append(",\"name\":").append(jsonString(entry.username))
+                            .append(",\"status\":").append(jsonString(entry.status)).append('}');
+                }
+            }
+            return json.append(']').toString();
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not load ride passengers: " + exception.getMessage());
+            return errorJson("Could not load ride passengers.");
+        }
     }
 
     public String askAssistantJson(String rawQuestion) throws IOException {
@@ -294,7 +348,7 @@ public final class App {
                     RidePost ride = rides.find(answer.rideIds[index]);
                     if (ride.getAvailableSeats() < 1) continue;
                     if (written++ > 0) json.append(',');
-                    json.append(rideJson(ride, userRides.contains(ride.getId())));
+                    json.append(rideJson(ride));
                 } catch (InvalidRequestException exception) {
                     System.err.println("AI suggested a ride that no longer exists: " + answer.rideIds[index]);
                 }
@@ -304,112 +358,228 @@ public final class App {
     }
 
     private synchronized AssistantService.Candidate[] findAssistantCandidates(String question) {
-        if (!isRideSearchQuestion(question)) return new AssistantService.Candidate[0];
+        if (isSmallTalk(question)) return new AssistantService.Candidate[0];
         RidePost[] records = rides.getAll();
         AssistantService.Candidate[] candidates = new AssistantService.Candidate[MAX_ASSISTANT_RIDES];
+        int[] scores = new int[MAX_ASSISTANT_RIDES];
         int count = 0;
         LocalDate today = LocalDate.now();
         for (RidePost ride : records) {
-            if (ride.getAvailableSeats() > 0 && !LocalDate.parse(ride.getDate()).isBefore(today)
-                    && matchesQuestion(question, ride)) {
-                candidates[count++] = new AssistantService.Candidate(ride);
-                if (count == MAX_ASSISTANT_RIDES) break;
+            if (ride.getAvailableSeats() < 1 || LocalDate.parse(ride.getDate()).isBefore(today)) continue;
+            int score = matchesQuestion(question, ride);
+            int position = count;
+            while (position > 0 && (score > scores[position - 1]
+                    || (score == scores[position - 1]
+                            && pickupDateTime(ride).compareTo(pickupDateTime(candidates[position - 1])) < 0))) {
+                position--;
             }
-        }
-        if (count == 0) {
-            for (RidePost ride : records) {
-                if (ride.getAvailableSeats() > 0 && !LocalDate.parse(ride.getDate()).isBefore(today)) {
-                    candidates[count++] = new AssistantService.Candidate(ride);
-                    if (count == MAX_ASSISTANT_RIDES) break;
-                }
+            if (position == MAX_ASSISTANT_RIDES) continue;
+            int last = Math.min(count, MAX_ASSISTANT_RIDES - 1);
+            for (int shift = last; shift > position; shift--) {
+                candidates[shift] = candidates[shift - 1];
+                scores[shift] = scores[shift - 1];
             }
+            candidates[position] = new AssistantService.Candidate(ride);
+            scores[position] = score;
+            if (count < MAX_ASSISTANT_RIDES) count++;
         }
         AssistantService.Candidate[] result = new AssistantService.Candidate[count];
         System.arraycopy(candidates, 0, result, 0, count);
         return result;
     }
 
-    static boolean isRideSearchQuestion(String question) {
-        String normalized = question.toLowerCase(Locale.ROOT);
-        return normalized.contains("find") || normalized.contains("search")
-                || normalized.contains("looking for") || normalized.contains("want a ride")
-                || normalized.contains("need a ride") || normalized.contains("need a lift")
-                || normalized.contains("get me a ride") || normalized.contains("available ride")
-                || normalized.contains("show me")
-                || normalized.contains("any ride") || normalized.contains("any rides")
-                || normalized.contains("ride to") || normalized.contains("rides to")
-                || normalized.contains("ride from") || normalized.contains("rides from")
-                || normalized.contains("car from") || normalized.contains("car to")
-                || normalized.contains("motorcycle from") || normalized.contains("motorcycle to")
-                || normalized.contains("going to") || normalized.contains("heading to")
-                || normalized.contains("get to") || normalized.contains("get from");
+    static boolean isSmallTalk(String question) {
+        String normalized = question.trim().toLowerCase(Locale.ROOT).replaceAll("[.!?]+$", "");
+        return normalized.equals("hi") || normalized.equals("hello") || normalized.equals("hey")
+                || normalized.equals("good morning") || normalized.equals("good afternoon")
+                || normalized.equals("good evening") || normalized.equals("thanks")
+                || normalized.equals("thank you") || normalized.equals("who are you")
+                || normalized.equals("what can you do");
     }
 
-    private static boolean matchesQuestion(String question, RidePost ride) {
+    static int matchesQuestion(String question, RidePost ride) {
         String searchable = (ride.getPickup() + " " + ride.getDestination() + " " + ride.getDate()
                 + " " + ride.getTime() + " " + ride.getVehicleType()).toLowerCase(Locale.ROOT);
+        String[] rideWords = searchable.split("[^\\p{L}\\p{N}]+");
         String[] words = question.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+");
-        for (String word : words) {
-            if (word.length() >= 3 && searchable.contains(word)) return true;
+        int score = 0;
+        for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
+            String word = words[wordIndex];
+            if (word.length() < 3) continue;
+            boolean matchesRide = false;
+            for (String rideWord : rideWords) {
+                if (rideWord.equals(word)) {
+                    matchesRide = true;
+                    break;
+                }
+            }
+            if (!matchesRide) continue;
+            boolean repeated = false;
+            for (int previous = 0; previous < wordIndex; previous++) {
+                if (words[previous].equals(word)) {
+                    repeated = true;
+                    break;
+                }
+            }
+            if (!repeated) score++;
+        }
+        return score;
+    }
+
+    private static String pickupDateTime(RidePost ride) {
+        return ride.getDate() + "T" + ride.getTime();
+    }
+
+    private static String pickupDateTime(AssistantService.Candidate ride) {
+        return ride.date + "T" + ride.time;
+    }
+
+    public synchronized String requestRide(long rideId) {
+        try {
+            ProfileStore.Profile profile = requireCurrentProfile();
+            if (userRides.contains(rideId)) {
+                throw new InvalidRequestException("You have already requested or joined this ride.");
+            }
+            if (userRides.getRideIds().length >= 2) {
+                throw new InvalidRequestException("You can request a maximum of 2 rides at a time.");
+            }
+            RidePost ride = rides.find(rideId);
+            if (ride.getOwnerMatric().isEmpty()) {
+                throw new InvalidRequestException("This ride cannot receive account-based requests. Ask the driver to repost it.");
+            }
+            if (profile.matric.equals(ride.getOwnerMatric())) {
+                throw new InvalidRequestException("You cannot request your own ride.");
+            }
+            if (ride.getAvailableSeats() < 1) throw new InvalidRequestException("This ride is full.");
+            userRides.addPending(rideId, profile.name);
+            String warning = "";
+            if (!ride.getOwnerMatric().isEmpty()) {
+                try {
+                    ProfileStore.Profile owner = accounts.find(ride.getOwnerMatric());
+                    warning = notifyRideUser(owner, profile, "request",
+                            ride.getPickup() + " to " + ride.getDestination(),
+                            "Your request was saved, but the driver could not be notified.");
+                } catch (IOException exception) {
+                    System.err.println("Ride request was saved, but the driver profile could not be read: "
+                            + exception.getMessage());
+                    warning = "Your request was saved, but the driver could not be notified.";
+                }
+            }
+            return withWarning(rideJson(ride), warning);
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not save the ride request: " + exception.getMessage());
+            return errorJson("Could not save the ride request.");
+        }
+    }
+
+    public synchronized String approveRideRequest(long rideId, String rawPassengerMatric) {
+        try {
+            ProfileStore.Profile owner = requireRideOwner(rideId);
+            String passengerMatric = requiredMatric(rawPassengerMatric);
+            UserRideStore passengerRides = new UserRideStore(new File(userRideDirectory, passengerMatric));
+            if (!"PENDING".equals(passengerRides.getStatus(rideId))) {
+                throw new InvalidRequestException("This ride request is no longer pending.");
+            }
+            ProfileStore.Profile passenger = accounts.find(passengerMatric);
+            if (passenger == null) throw new InvalidRequestException("The requesting account no longer exists.");
+            RidePost ride = rides.find(rideId);
+            if (ride.getAvailableSeats() < 1) throw new InvalidRequestException("This ride is full.");
+
+            rides.bookSeat(rideId);
+            try {
+                passengerRides.approve(rideId);
+            } catch (IOException | InvalidRequestException exception) {
+                try {
+                    rides.restoreBookedSeat(rideId, hasApprovedPassenger(rideId, passengerMatric));
+                } catch (IOException | InvalidRequestException rollbackException) {
+                    exception.addSuppressed(rollbackException);
+                }
+                throw exception;
+            }
+            String warning = notifyRideUser(passenger, owner, "approved",
+                    ride.getPickup() + " to " + ride.getDestination(),
+                    "The passenger was approved, but could not be notified.");
+            return withWarning("{\"approved\":true}", warning);
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not approve ride request: " + exception.getMessage());
+            return errorJson("Could not approve the ride request.");
+        }
+    }
+
+    public synchronized String declineRideRequest(long rideId, String rawPassengerMatric) {
+        try {
+            ProfileStore.Profile owner = requireRideOwner(rideId);
+            String passengerMatric = requiredMatric(rawPassengerMatric);
+            UserRideStore passengerRides = new UserRideStore(new File(userRideDirectory, passengerMatric));
+            if (!"PENDING".equals(passengerRides.getStatus(rideId))) {
+                throw new InvalidRequestException("This ride request is no longer pending.");
+            }
+            RidePost ride = rides.find(rideId);
+            ProfileStore.Profile passenger = accounts.find(passengerMatric);
+            passengerRides.remove(rideId);
+            String warning = notifyRideUser(passenger, owner, "declined",
+                    ride.getPickup() + " to " + ride.getDestination(),
+                    "The request was declined, but the passenger could not be notified.");
+            return withWarning("{\"declined\":true}", warning);
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not decline ride request: " + exception.getMessage());
+            return errorJson("Could not decline the ride request.");
+        }
+    }
+
+    public synchronized String leaveRide(long rideId) {
+        try {
+            ProfileStore.Profile current = requireCurrentProfile();
+            String status = userRides.getStatus(rideId);
+            if (status == null) throw new InvalidRequestException("You have no request or booking for this ride.");
+            if ("APPROVED".equals(status)) {
+                rides.restoreBookedSeat(rideId, hasApprovedPassenger(rideId, current.matric));
+            }
+            try {
+                userRides.remove(rideId);
+            } catch (IOException exception) {
+                if ("APPROVED".equals(status)) {
+                    try {
+                        rides.bookSeat(rideId);
+                    } catch (IOException | InvalidRequestException rollbackException) {
+                        exception.addSuppressed(rollbackException);
+                    }
+                }
+                throw exception;
+            }
+            return "{\"left\":true}";
+        } catch (InvalidRequestException exception) {
+            return errorJson(exception.getMessage());
+        } catch (IOException exception) {
+            System.err.println("Could not leave ride: " + exception.getMessage());
+            return errorJson("Could not leave the ride.");
+        }
+    }
+
+    private boolean hasApprovedPassenger(long rideId, String excludingMatric) throws IOException {
+        File[] directories = userRideDirectory.listFiles();
+        if (directories == null) throw new IOException("Could not read ride bookings.");
+        for (File directory : directories) {
+            String matric = directory.getName();
+            if (!directory.isDirectory() || !AccountStore.isValidMatric(matric) || matric.equals(excludingMatric)) {
+                continue;
+            }
+            for (UserRideStore.Entry entry : new UserRideStore(directory).getEntries()) {
+                if (entry.rideId == rideId && "APPROVED".equals(entry.status)) return true;
+            }
         }
         return false;
     }
 
-    public synchronized String bookRide(long rideId) {
-        try {
-            ProfileStore.Profile profile = requireCurrentProfile();
-            if (userRides.contains(rideId)) throw new InvalidRequestException("You have already joined this ride.");
-            if (userRides.getRideIds().length >= 2) {
-                throw new InvalidRequestException("You can join a maximum of 2 rides.");
-            }
-
-            RidePost ride = rides.find(rideId);
-            if (profile.matric.equals(ride.getOwnerMatric())
-                    || (ride.getOwnerMatric().isEmpty() && ride.getDriver().equals(profile.name))) {
-                throw new InvalidRequestException("You cannot join your own ride.");
-            }
-            if (ride.getAvailableSeats() < 1) throw new InvalidRequestException("This ride is full.");
-            userRides.add(rideId, profile.name);
-            try {
-                RidePost bookedRide = rides.bookSeat(rideId);
-                String warning = "";
-                if (!ride.getOwnerMatric().isEmpty()) {
-                    try {
-                        ProfileStore.Profile owner = accounts.find(ride.getOwnerMatric());
-                        if (owner != null && owner.notifications) {
-                            notifications.add(owner.matric, "seat", profile.matric, profile.name,
-                                    ride.getPickup() + " to " + ride.getDestination());
-                        }
-                    } catch (IOException | InvalidRequestException exception) {
-                        System.err.println("Ride booking was saved, but its notification could not be saved: "
-                                + exception.getMessage());
-                        warning = "Your seat is booked, but the ride owner couldn't be notified.";
-                    }
-                }
-                return withWarning(rideJson(bookedRide, true), warning);
-            } catch (IOException | InvalidRequestException exception) {
-                try {
-                    userRides.remove(rideId);
-                } catch (IOException cleanupException) {
-                    exception.addSuppressed(cleanupException);
-                }
-                throw exception;
-            }
-        } catch (InvalidRequestException exception) {
-            return errorJson(exception.getMessage());
-        } catch (IOException exception) {
-            System.err.println("Could not save the ride booking: " + exception.getMessage());
-            return errorJson("Could not save the ride booking.");
-        }
-    }
-
     public synchronized String cancelRide(long rideId) {
         try {
-            ProfileStore.Profile profile = requireCurrentProfile();
-            RidePost ride = rides.find(rideId);
-            if (!profile.matric.equals(ride.getOwnerMatric())) {
-                throw new InvalidRequestException("You can only cancel a ride you posted.");
-            }
+            requireRideOwner(rideId);
             rides.remove(rideId);
             if (userRides.contains(rideId)) userRides.remove(rideId);
             return "{\"removed\":true}";
@@ -421,13 +591,36 @@ public final class App {
         }
     }
 
+    private ProfileStore.Profile requireRideOwner(long rideId) throws IOException, InvalidRequestException {
+        ProfileStore.Profile current = requireCurrentProfile();
+        RidePost ride = rides.find(rideId);
+        if (!current.matric.equals(ride.getOwnerMatric())) {
+            throw new InvalidRequestException("Only the ride owner can manage this ride.");
+        }
+        return current;
+    }
+
+    private String notifyRideUser(ProfileStore.Profile recipient, ProfileStore.Profile sender, String type,
+            String context, String failureWarning) {
+        if (recipient == null) return failureWarning;
+        if (!recipient.notifications) return "";
+        try {
+            notifications.add(recipient.matric, type, sender.matric, sender.name, context);
+            return "";
+        } catch (IOException | InvalidRequestException exception) {
+            System.err.println("Ride update was saved, but its notification could not be saved: "
+                    + exception.getMessage());
+            return failureWarning;
+        }
+    }
+
     public synchronized String createRideJson(String vehicle, String pickup, String destination, String date,
             String time, String seatValue, boolean luggage, String note) {
         try {
             ProfileStore.Profile profile = requireCurrentProfile();
             RidePost ride = rides.add(vehicle, pickup, destination, date,
                     time, seatValue, profile.name, profile.matric, luggage, note);
-            return rideJson(ride, false);
+            return rideJson(ride);
         } catch (InvalidRequestException exception) {
             return errorJson(exception.getMessage());
         } catch (IOException exception) {
@@ -447,8 +640,13 @@ public final class App {
                 + "}";
     }
 
-    private String rideJson(RidePost ride, boolean joined) {
+    private String rideJson(RidePost ride) {
         String luggage = ride.hasLuggage() ? "Room available" : "Not available";
+        String rideRequestStatus = userRides.getStatus(ride.getId());
+        boolean joined = "APPROVED".equals(rideRequestStatus);
+        boolean requested = "PENDING".equals(rideRequestStatus);
+        boolean owned = !accounts.getCurrentMatric().isEmpty()
+                && accounts.getCurrentMatric().equals(ride.getOwnerMatric());
         return "{"
                 + "\"id\":" + ride.getId() + ","
                 + "\"vehicle\":" + jsonString(ride.getVehicleType()) + ","
@@ -459,11 +657,12 @@ public final class App {
                 + "\"seats\":" + ride.getAvailableSeats() + ","
                 + "\"status\":" + jsonString(ride.getStatus()) + ","
                 + "\"joined\":" + joined + ","
-                + "\"owned\":" + (!accounts.getCurrentMatric().isEmpty()
-                        && accounts.getCurrentMatric().equals(ride.getOwnerMatric())) + ","
+                + "\"requested\":" + requested + ","
+                + "\"owned\":" + owned + ","
+                + "\"canRequest\":" + (!owned && !ride.getOwnerMatric().isEmpty()) + ","
+                + "\"canReply\":" + (!owned && !ride.getOwnerMatric().isEmpty()) + ","
                 + "\"driver\":" + jsonString(ride.getDriver()) + ","
                 + "\"initials\":" + jsonString(initials(ride.getDriver())) + ","
-                + "\"vehicleInfo\":" + jsonString(ride.getVehicleType()) + ","
                 + "\"replies\":0,"
                 + "\"luggage\":" + jsonString(luggage) + ","
                 + "\"note\":" + jsonString(ride.getNote())

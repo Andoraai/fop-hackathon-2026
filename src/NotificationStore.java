@@ -75,7 +75,8 @@ public final class NotificationStore {
             String senderName, String context) throws IOException, InvalidRequestException {
         validateMatric(recipientMatric);
         validateMatric(senderMatric);
-        if (!"message".equals(type) && !"seat".equals(type)) {
+        if (!"message".equals(type) && !"request".equals(type) && !"approved".equals(type)
+                && !"declined".equals(type) && !"seat".equals(type)) {
             throw new InvalidRequestException("Choose a supported notification type.");
         }
         Notification[] existing = getFor(recipientMatric);
@@ -138,7 +139,8 @@ public final class NotificationStore {
         String senderName = decode(fields[2]);
         String context = decode(fields[3]);
         long sentAt = Long.parseLong(fields[4]);
-        if ((!type.equals("message") && !type.equals("seat")) || !AccountStore.isValidMatric(senderMatric)
+        if ((!type.equals("message") && !type.equals("request") && !type.equals("approved")
+                && !type.equals("declined") && !type.equals("seat")) || !AccountStore.isValidMatric(senderMatric)
                 || senderName.isEmpty() || sentAt < 0) {
             throw new IllegalArgumentException("Invalid notification record.");
         }

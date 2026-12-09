@@ -51,9 +51,9 @@ public abstract class RidePost {
         status = seats == 0 ? "FULL" : "JOINED";
     }
 
-    void restoreSeat() {
+    void restoreSeat(boolean anotherPassengerJoined) {
         seats++;
-        status = "AVAILABLE";
+        status = anotherPassengerJoined ? "JOINED" : "AVAILABLE";
     }
 
     void restoreState(int availableSeats, String savedStatus) {

@@ -27,13 +27,15 @@ A campus travel planner that encourages students to cut down on single-occupancy
 
 ## Features
 - Trip Posting: Drivers post their upcoming trips on the app for other users to join.
-- Private Messages: Signed-in demo accounts can start one-to-one conversations through the Messages tab. Conversations
+- Private Messages: Signed-in demo accounts can start one-to-one conversations through the Messages tab. Replying to a ride post opens a tagged draft in the driver's chat, which the user sends manually. Conversations
 are saved locally and are not real-time or available across devices. The Messages icon marks unread conversations.
 - Accounts: Matric numbers and usernames (case-insensitively) are unique; matric numbers are exactly eight digits. Faculty is chosen from a
 fixed University of Malaya dropdown.
 - Notifications: A bell shows unread message and seat-booking notifications and marks them read when opened.
-- Seat Booking & Ride Cancellation: Passengers can book an open seat, and ride owners can remove their posts. Each
-account's bookings are saved separately, with a maximum of two rides per account.
+- Ride Requests: Passengers request a seat, and the driver approves or declines each request. Approved passengers
+appear on the ride details page and can leave with confirmation; each account can have up to two pending or approved rides.
+- Ride Cancellation: Ride owners can remove their posts and review pending requests and approved passengers.
+Older ride files without an account owner can still be viewed, but must be reposted to accept requests.
 - Cost & Carbon Split Calculator: automatically splits estimated petrol/toll costs among riders and calculates exact CO2 saved
 per person compared to driving solo.
 - AI Assistant: Answers commute questions and searches locally saved rides through ILMU's `ilmu-glm-5.3` model. The weekly sustainability report
@@ -41,13 +43,10 @@ is a future feature and is not implemented.
 
 ## Run the local demo
 
-The Java server serves the frontend and API on `127.0.0.1` and opens it in your browser. Add your rotated ILMU key to
-`ILMU_API_KEY=` in the project `.env` file, then run these commands from the project folder with a JDK installed:
+With a JDK installed, run `run.bat` from the project folder (or double-click it). Type `start` in its terminal to
+open the app in your browser at `http://127.0.0.1:8765/`, then type `close` to stop the server. Add your ILMU key to `ILMU_API_KEY=` in the project `.env` file to use the AI assistant.
 
-```powershell
-javac -Xlint:all -d bin src\*.java
-java -cp bin LocalServer
-```
+## Project Info
 
 The demo stores all data locally under `src\data`: matric-number accounts and the active login are in `userProfile`,
 each ride post is in its own `ridePosts\<id>.txt` file, each user's seat bookings are in
@@ -55,7 +54,11 @@ each ride post is in its own `ridePosts\<id>.txt` file, each user's seat booking
 `notifications`. Ride search and vehicle filtering run in the browser.
 Demo login checks only the matric number and has no password, so it is not suitable for real accounts.
 
-The assistant uses ILMU's OpenAI-compatible Chat Completions API and defaults to `ilmu-glm-5.3`. Create an API key from
+Ride search and ride-post forms offer up to five matching UM and Kuala Lumpur location suggestions, including KK1–KK13.
+Ride search orders posts by the nearest upcoming pickup time.
+
+The assistant ranks up to 25 upcoming rides by words that overlap the question, skipping the ride list for simple greetings.
+It uses ILMU's OpenAI-compatible Chat Completions API and defaults to `ilmu-glm-5.3`. Create an API key from
 [ILMU Console > API Keys](https://console.ilmu.ai/dashboard/keys); the key is shown once. The model is available through
 ILMU's pay-as-you-go API and usage may incur charges. `ILMU_MODEL` is optional; omit it to use the default, or set it to
 `ilmu-mini-v3.3` for the lower-cost general-purpose model.

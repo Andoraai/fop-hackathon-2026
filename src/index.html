@@ -66,6 +66,7 @@
     .brand-name span { color: var(--green); }
     .topbar-actions { position: relative; display: flex; gap: 8px; align-items: center; }
     .icon-button {
+      position: relative;
       display: inline-grid;
       width: var(--tap);
       height: var(--tap);
@@ -201,6 +202,13 @@
     .search-box .icon { color: var(--muted); }
     .search-box input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
     .search-box input::placeholder { color: #819087; }
+    .location-autocomplete { position: relative; min-width: 0; }
+    .search-row .location-autocomplete { width: 100%; }
+    .location-suggestions { position: absolute; z-index: 12; top: calc(100% + 5px); right: 0; left: 0; display: grid; max-height: 230px; overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--white); box-shadow: 0 8px 24px rgb(23 53 47 / 12%); }
+    .location-suggestions[hidden] { display: none; }
+    .location-suggestion { display: flex; width: 100%; min-height: 38px; align-items: center; gap: 9px; padding: 7px 9px; border: 0; border-radius: 8px; color: var(--ink); background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .location-suggestion:hover, .location-suggestion:focus-visible { outline: 0; background: #edf4ee; }
+    .location-suggestion .icon { width: 16px; height: 16px; color: var(--muted); }
     .filters { display: flex; overflow-x: auto; gap: 8px; padding: 1px 1px 7px; scrollbar-width: thin; }
     .filter-chip { min-height: 40px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-soft); background: var(--white); font-size: 12px; font-weight: 690; white-space: nowrap; cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
     .filter-chip:hover { border-color: #aac7b3; }
@@ -208,13 +216,15 @@
     .ride-list { display: grid; grid-template-columns: 1fr; gap: 13px; }
     .ride-card { position: relative; display: grid; min-width: 0; min-height: 190px; grid-template-columns: minmax(0, 1fr) minmax(170px, 34%); align-items: stretch; gap: 8px; overflow: hidden; padding: 20px 22px; border: 1px solid var(--line); border-radius: 24px; background: var(--white); box-shadow: 0 3px 14px rgb(23 53 47 / 3%); transition: border-color .17s ease, box-shadow .17s ease, transform .17s ease; }
     .ride-card:hover { border-color: #b6d0bd; box-shadow: var(--shadow); transform: translateY(-2px); }
-    .ride-card-main { position: relative; z-index: 1; display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 14px; }
-    .ride-vehicle-art { grid-column: 2; grid-row: 1; width: 100%; height: 190px; object-fit: contain; filter: hue-rotate(30deg) saturate(.35) brightness(1.15); }
-    .ride-profile { display: flex; max-width: calc(100% - 44px); align-items: center; gap: 12px; }
+    .ride-card-open { position: absolute; z-index: 1; inset: 0; width: 100%; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+    .ride-card-open:focus-visible { outline: 3px solid #78a98c; outline-offset: -5px; }
+    .ride-card-main { position: relative; z-index: 2; display: flex; min-width: 0; flex-direction: column; justify-content: space-between; gap: 14px; pointer-events: none; }
+    .ride-vehicle-art { position: relative; z-index: 2; grid-column: 2; grid-row: 1; width: 100%; height: 190px; object-fit: contain; filter: hue-rotate(30deg) saturate(.35) brightness(1.15); pointer-events: none; }
+    .ride-profile { display: flex; max-width: 100%; align-items: center; gap: 12px; }
     .ride-profile .avatar { width: 48px; height: 48px; font-size: 13px; }
     .ride-driver-copy { min-width: 0; }
     .ride-driver-copy .driver-name { font-size: 15px; }
-    .vehicle-note { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .ride-schedule { margin: 4px 0 0; color: var(--ink-soft); font-size: 12px; font-weight: 750; }
     .ride-card .ride-route { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; max-width: 560px; }
     .ride-route-row { display: grid; min-width: 0; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 9px; }
     .ride-route-row .icon { width: 20px; height: 20px; color: var(--green); stroke-width: 2.2; }
@@ -238,9 +248,9 @@
     .driver-row { justify-content: flex-start; min-width: 0; }
     .driver-name { overflow: hidden; font-size: 11px; font-weight: 730; text-overflow: ellipsis; white-space: nowrap; }
     .driver-note { color: var(--muted); font-size: 10px; }
-    .ride-open { position: absolute; z-index: 2; top: 17px; right: 17px; display: inline-grid; width: 42px; height: 42px; place-items: center; border: 1px solid #dfe9e1; border-radius: 50%; color: var(--green-dark); background: rgb(255 255 255 / 92%); cursor: pointer; transition: background-color .16s ease, border-color .16s ease; }
-    .ride-open:hover { border-color: #abc9b3; background: #edf6ee; }
-    .ride-open .icon { width: 21px; height: 21px; }
+    .ride-reply { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--green-dark); background: white; font-size: 10px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+    .ride-reply:hover { border-color: #abc9b3; background: #edf6ee; }
+    .ride-reply .icon { width: 15px; height: 15px; }
     .empty-state { grid-column: 1 / -1; padding: 30px; border: 1px dashed #c4d7c9; border-radius: 20px; color: var(--muted); background: #fbfdfb; text-align: center; }
     .empty-state p { margin: 7px 0 0; font-size: 13px; }
     .tip-card { display: flex; align-items: flex-start; gap: 12px; margin-top: 19px; padding: 15px; border: 1px solid #d6e8d9; border-radius: 17px; background: var(--mint); }
@@ -295,6 +305,11 @@
     .fact span { display: block; color: var(--muted); font-size: 10px; }
     .fact strong { display: block; margin-top: 3px; font-size: 12px; }
     .detail-side { display: grid; align-content: start; gap: 13px; }
+    .passenger-list { display: grid; gap: 8px; }
+    .passenger-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: white; font-size: 12px; }
+    .passenger-actions { display: flex; gap: 6px; }
+    .passenger-actions button { min-height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--green-dark); background: white; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .passenger-actions button:hover { background: var(--green-light); }
     .message-list { display: grid; gap: 11px; }
     .conversation { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 17px; background: white; text-align: left; cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
     .conversation:hover { border-color: #b3cdb9; background: #fcfefc; }
@@ -385,7 +400,6 @@
       .ride-profile { max-width: calc(100% - 28px); gap: 8px; }
       .ride-profile .avatar { width: 40px; height: 40px; }
       .ride-driver-copy .driver-name { font-size: 13px; }
-      .vehicle-note { font-size: 10px; }
       .ride-card .ride-route { gap: 7px; }
       .ride-route-row { grid-template-columns: 19px minmax(0, 1fr); gap: 6px; }
       .ride-route-row .icon { width: 18px; height: 18px; }
@@ -394,7 +408,6 @@
       .ride-meta { gap: 10px; font-size: 11px; }
       .meta-item { gap: 4px; }
       .meta-item .icon { width: 16px; height: 16px; }
-      .ride-open { top: 12px; right: 12px; width: 36px; height: 36px; }
       .form-layout, .detail-grid, .profile-grid { grid-template-columns: 1fr; }
       .form-aside { order: -1; }
       .card { padding: 17px; border-radius: 19px; }
@@ -592,7 +605,7 @@
           </div>
 
           <div class="section-heading">
-            <div><h2>Rides You’re In</h2><p>You can join up to 2 rides.</p></div>
+            <div><h2>Rides You’re In</h2><p>Pending requests count toward your two rides.</p></div>
           </div>
           <div class="ride-list" id="joined-ride-list" aria-live="polite"></div>
 
@@ -602,11 +615,15 @@
           </div>
           <p class="field-hint" id="rides-status" role="status" aria-live="polite"></p>
           <div class="search-row">
-            <label class="search-box">
-              <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-              <span class="sr-only">Search rides by location</span>
-              <input id="ride-search" type="search" placeholder="Where are you heading?" autocomplete="off">
-            </label>
+            <div class="location-autocomplete">
+              <label class="search-box">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+                <span class="sr-only">Search rides by location</span>
+                <input id="ride-search" type="search" placeholder="Where are you heading?" autocomplete="off"
+                  role="combobox" aria-autocomplete="list" aria-controls="ride-search-suggestions" aria-expanded="false">
+              </label>
+              <div class="location-suggestions" id="ride-search-suggestions" role="listbox" aria-label="Location suggestions" hidden></div>
+            </div>
             <button class="button button-outline" type="button" data-action="clear-search"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg> Clear</button>
           </div>
           <div class="filters" role="group" aria-label="Filter rides by vehicle">
@@ -635,8 +652,22 @@
                 </div>
               </div>
               <div class="field-grid">
-                <div class="field"><label for="pickup">Pickup point</label><input id="pickup" name="pickup" placeholder="e.g. UM Central" autocomplete="off" required></div>
-                <div class="field"><label for="destination">Destination</label><input id="destination" name="destination" placeholder="e.g. KL Sentral" autocomplete="off" required></div>
+                <div class="field">
+                  <label for="pickup">Pickup point</label>
+                  <div class="location-autocomplete">
+                    <input id="pickup" name="pickup" placeholder="e.g. UM Central" autocomplete="off" required
+                      role="combobox" aria-autocomplete="list" aria-controls="pickup-suggestions" aria-expanded="false">
+                    <div class="location-suggestions" id="pickup-suggestions" role="listbox" aria-label="Pickup location suggestions" hidden></div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="destination">Destination</label>
+                  <div class="location-autocomplete">
+                    <input id="destination" name="destination" placeholder="e.g. KL Sentral" autocomplete="off" required
+                      role="combobox" aria-autocomplete="list" aria-controls="destination-suggestions" aria-expanded="false">
+                    <div class="location-suggestions" id="destination-suggestions" role="listbox" aria-label="Destination suggestions" hidden></div>
+                  </div>
+                </div>
                 <div class="field"><label for="ride-date">Date</label><input id="ride-date" name="date" type="date" required></div>
                 <div class="field"><label for="ride-time">Pickup time</label><input id="ride-time" name="time" type="time" required></div>
                 <div class="field" id="seats-field"><label for="seats">Available seats</label><select id="seats" name="seats"><option value="1">1 seat</option><option value="2">2 seats</option><option value="3">3 seats</option><option value="4">4 seats</option></select></div>
@@ -659,7 +690,7 @@
         <section class="screen" id="screen-detail" aria-labelledby="detail-title">
           <button class="back-link" type="button" data-action="back-to-rides"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg> Back to rides</button>
           <div class="page-heading">
-            <div><p class="eyebrow">Ride details</p><h1 id="detail-title">Campus ride</h1><p class="subheading" id="detail-date"></p></div>
+            <div><p class="eyebrow">Ride details</p><h1 id="detail-title">Campus ride</h1></div>
             <span class="tag preview">Saved ride</span>
           </div>
           <div class="detail-grid">
@@ -672,14 +703,19 @@
               <div class="detail-driver"><span class="avatar large" id="detail-avatar">UM</span><div><strong id="detail-driver-name">UM community member</strong><span class="driver-note">Driver · HopIn profile</span></div></div>
               <div class="notice" id="detail-note" hidden></div>
               <div class="detail-facts">
-                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup time</span><strong id="detail-time"></strong></div></div>
+                <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><div><span>Pickup date &amp; time</span><strong id="detail-time"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg></span><div><span>Open seats</span><strong id="detail-seat-count"></strong></div></div>
                 <div class="fact"><span class="tip-icon"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg></span><div><span>Luggage</span><strong id="detail-luggage"></strong></div></div>
               </div>
             </article>
             <aside class="detail-side">
-              <div class="notice">Joining a ride reserves one of its open seats locally. Driver contact and live navigation are not connected.</div>
-              <button class="button button-primary" id="ride-action-button" type="button" data-action="join-ride"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg> Join this ride</button>
+              <div class="notice">A ride request does not reserve a seat. The driver must approve it first.</div>
+              <section class="card" id="ride-passengers" aria-label="Passengers and ride requests" hidden>
+                <h3>Passengers and requests</h3>
+                <div class="passenger-list" id="passenger-list"></div>
+                <p class="field-hint" id="passenger-status" role="status" aria-live="polite"></p>
+              </section>
+              <button class="button button-primary" id="ride-action-button" type="button" data-action="request-ride"><svg class="icon" aria-hidden="true"><use href="#i-seat"/></svg> Request to join</button>
               <p class="field-hint" id="booking-status" role="status" aria-live="polite"></p>
             </aside>
           </div>
@@ -790,15 +826,106 @@
       let rides = [];
       let joinedRides = [];
       const screenNames = ["welcome", "rides", "post", "detail", "messages", "chat", "profile", "assistant"];
+      const commonLocations = [
+        "UM Central", "KK1", "KK2", "KK3", "KK4", "KK5", "KK6", "KK7", "KK8", "KK9", "KK10", "KK11",
+        "KK12", "KK13", "University Malaya Medical Centre", "LRT Universiti", "KL Gateway Mall", "Bangsar",
+        "Mid Valley Megamall", "KL Sentral", "Pasar Seni", "Bukit Bintang", "KLCC", "Sunway Pyramid",
+        "Petaling Jaya", "1 Utama", "Terminal Bersepadu Selatan", "Kuala Lumpur International Airport", "KLIA2"
+      ];
+      const locationSuggestionLimit = 5;
       let activeFilter = "all";
       let selectedRide = null;
       let currentChatMatric = "";
+      let chatReplyTag = "";
       let previousScreen = "rides";
       let displayName = "";
       let notificationOpen = false;
 
       const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
       const rideList = document.getElementById("ride-list");
+
+      // Keep suggestions relevant to the typed query and limit the dropdown to five places.
+      function matchingLocations(query) {
+        const normalized = query.trim().toLowerCase();
+        if (!normalized) return [];
+        return commonLocations
+          .filter((place) => place.toLowerCase().includes(normalized) && place.toLowerCase() !== normalized)
+          .sort((first, second) => {
+            const firstPrefix = first.toLowerCase().startsWith(normalized) ? 0 : 1;
+            const secondPrefix = second.toLowerCase().startsWith(normalized) ? 0 : 1;
+            return firstPrefix - secondPrefix || first.localeCompare(second, undefined, { numeric: true });
+          })
+          .slice(0, locationSuggestionLimit);
+      }
+
+      function setupLocationAutocomplete(inputId, listId) {
+        const input = document.getElementById(inputId);
+        const list = document.getElementById(listId);
+        const close = () => {
+          list.hidden = true;
+          input.setAttribute("aria-expanded", "false");
+        };
+        const update = () => {
+          list.replaceChildren();
+          matchingLocations(input.value).forEach((place, index) => {
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "location-suggestion";
+            option.setAttribute("role", "option");
+            option.id = `${listId}-option-${index}`;
+            option.setAttribute("aria-selected", "false");
+            option.dataset.location = place;
+            option.innerHTML = `${icon("arrow")}<span>${escapeHtml(place)}</span>`;
+            list.appendChild(option);
+          });
+          list.hidden = !list.childElementCount;
+          input.setAttribute("aria-expanded", String(!list.hidden));
+        };
+
+        input.addEventListener("input", update);
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowDown" && !list.hidden) {
+            event.preventDefault();
+            list.querySelector("button")?.focus();
+          } else if (event.key === "Escape") {
+            close();
+          }
+        });
+        list.addEventListener("keydown", (event) => {
+          const options = Array.from(list.querySelectorAll("button"));
+          const index = options.indexOf(document.activeElement);
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const next = index + (event.key === "ArrowDown" ? 1 : -1);
+            if (next >= 0 && next < options.length) options[next].focus();
+            else if (next < 0) input.focus();
+          } else if (event.key === "Escape") {
+            close();
+            input.focus();
+          }
+        });
+        list.addEventListener("click", (event) => {
+          const option = event.target.closest("button[data-location]");
+          if (!option) return;
+          input.value = option.dataset.location;
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+          close();
+        });
+      }
+
+      document.querySelectorAll(".location-autocomplete").forEach((container) => {
+        const input = container.querySelector('[role="combobox"]');
+        const list = container.querySelector('[role="listbox"]');
+        setupLocationAutocomplete(input.id, list.id);
+      });
+      document.addEventListener("pointerdown", (event) => {
+        document.querySelectorAll(".location-autocomplete").forEach((container) => {
+          if (container.contains(event.target)) return;
+          container.querySelector('[role="listbox"]').hidden = true;
+          container.querySelector('[role="combobox"]').setAttribute("aria-expanded", "false");
+        });
+      });
 
       // Send form data to the local Java HTTP server and turn API errors into visible messages.
       async function callBackend(path, fields) {
@@ -824,20 +951,58 @@
         return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
       }
 
+      function pickupTimestamp(ride) {
+        return new Date(`${ride.date}T${ride.time}:00`).getTime();
+      }
+
+      function formatRideDateTime(ride, includeYear = false) {
+        const date = new Date(pickupTimestamp(ride));
+        if (Number.isNaN(date.getTime())) return `${ride.date} · ${ride.time}`;
+        const dateOptions = { weekday: "short", month: "short", day: "numeric" };
+        if (includeYear) dateOptions.year = "numeric";
+        const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+        return `${date.toLocaleDateString(undefined, dateOptions)} · ${time}`;
+      }
+
+      function relativePickup(ride) {
+        const minutes = Math.ceil((pickupTimestamp(ride) - Date.now()) / 60000);
+        if (!Number.isFinite(minutes)) return "Time unavailable";
+        if (minutes < 0) return "Past ride";
+        if (minutes < 60) return `in ${Math.max(1, minutes)} min`;
+        const hours = Math.ceil(minutes / 60);
+        if (hours < 24) return `in ${hours} ${hours === 1 ? "hour" : "hours"}`;
+        const days = Math.ceil(hours / 24);
+        return `in ${days} ${days === 1 ? "day" : "days"}`;
+      }
+
+      // Upcoming rides come first; past rides follow from most to least recent.
+      function nearestFirst(records) {
+        const now = Date.now();
+        return records.slice().sort((first, second) => {
+          const firstTime = pickupTimestamp(first);
+          const secondTime = pickupTimestamp(second);
+          const firstPast = firstTime < now;
+          const secondPast = secondTime < now;
+          if (firstPast !== secondPast) return firstPast ? 1 : -1;
+          return firstPast ? secondTime - firstTime : firstTime - secondTime;
+        });
+      }
+
       // Search stays in the browser; the Java server only stores and returns ride records.
       function renderRideList(target, records, emptyMessage) {
         if (!records.length) {
           target.innerHTML = `<div class="empty-state"><strong>${emptyMessage}</strong><p>Browse rides or offer a seat to get started.</p></div>`;
           return;
         }
-        target.innerHTML = records.map((ride) => `
+        target.innerHTML = nearestFirst(records).map((ride) => `
           <article class="ride-card">
+            <button class="ride-card-open" type="button" data-action="open-ride" data-ride-id="${escapeHtml(ride.id)}" aria-label="View ride from ${escapeHtml(ride.pickup)} to ${escapeHtml(ride.destination)}"></button>
             <div class="ride-card-main">
               <div class="ride-profile">
                 <span class="avatar">${escapeHtml(ride.initials)}</span>
                 <div class="ride-driver-copy">
                   <p class="driver-name">${escapeHtml(ride.driver)}</p>
-                  <p class="vehicle-note">${escapeHtml(ride.vehicleInfo)}</p>
+                  <p class="ride-schedule">${escapeHtml(formatRideDateTime(ride))}</p>
                 </div>
               </div>
               <div class="ride-route">
@@ -845,13 +1010,13 @@
                 <div class="ride-route-row">${icon("arrow")}<span class="route-place"><span class="sr-only">Destination: </span>${escapeHtml(ride.destination)}</span></div>
               </div>
               <div class="ride-meta">
-                <span class="meta-item">${icon("clock")}${escapeHtml(ride.time)}</span>
+                <span class="meta-item">${icon("clock")}${escapeHtml(relativePickup(ride))}</span>
                 <span class="meta-item">${icon("seat")}${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}</span>
-                <span class="tag ${ride.owned || ride.joined ? "joined" : ride.status === "FULL" ? "muted" : ""}">${ride.owned ? "Your ride" : ride.joined ? "You’re in" : escapeHtml(ride.status)}</span>
+                ${ride.canReply && !ride.owned ? `<button class="ride-reply" type="button" data-action="reply-to-ride" data-ride-id="${escapeHtml(ride.id)}" aria-label="Reply to ${escapeHtml(ride.driver)} about this ride">${icon("send")} Reply</button>` : ""}
+                <span class="tag ${ride.owned || ride.joined ? "joined" : ride.status === "FULL" ? "muted" : ""}">${ride.owned ? "Your ride" : ride.joined ? "Approved" : ride.requested ? "Request pending" : escapeHtml(ride.status)}</span>
               </div>
             </div>
             <img class="ride-vehicle-art" src="assets/${ride.vehicle === "car" ? "car.webp" : "motorcycle.webp"}" alt="" loading="lazy" decoding="async">
-            <button class="ride-open" type="button" data-action="open-ride" data-ride-id="${escapeHtml(ride.id)}" aria-label="View ride from ${escapeHtml(ride.pickup)} to ${escapeHtml(ride.destination)}">${icon("arrow")}</button>
           </article>`).join("");
       }
 
@@ -864,7 +1029,7 @@
         });
         const message = rides.length ? "No rides match your search." : "No rides have been posted yet.";
         renderRideList(rideList, visible, message);
-        renderRideList(document.getElementById("joined-ride-list"), joinedRides, "You haven’t joined a ride yet.");
+        renderRideList(document.getElementById("joined-ride-list"), joinedRides, "You haven’t requested or joined a ride yet.");
         document.getElementById("profile-rides-shared").textContent =
           String(rides.filter((ride) => ride.owned).length);
         document.getElementById("profile-trips-joined").textContent = String(joinedRides.length);
@@ -984,25 +1149,72 @@
         const ride = selectedRide;
         if (!ride) return;
         document.getElementById("detail-title").textContent = `${ride.pickup} to ${ride.destination}`;
-        document.getElementById("detail-date").textContent = ride.date;
         document.getElementById("detail-vehicle").innerHTML = `${icon(ride.vehicle === "car" ? "car" : "bike")}${ride.vehicle === "car" ? "Car" : "Motorcycle"}`;
         document.getElementById("detail-seats").textContent = `${ride.seats} ${ride.seats === 1 ? "seat" : "seats"}`;
         document.getElementById("detail-pickup").textContent = ride.pickup;
         document.getElementById("detail-destination").textContent = ride.destination;
         document.getElementById("detail-driver-name").textContent = ride.driver;
         document.getElementById("detail-avatar").textContent = ride.initials;
-        document.getElementById("detail-time").textContent = ride.time;
+        document.getElementById("detail-time").textContent = formatRideDateTime(ride, true);
         document.getElementById("detail-seat-count").textContent = String(ride.seats);
         document.getElementById("detail-luggage").textContent = ride.luggage;
         const note = document.getElementById("detail-note");
         note.textContent = ride.note;
         note.hidden = !ride.note;
         const rideButton = document.getElementById("ride-action-button");
-        rideButton.dataset.action = ride.owned ? "cancel-ride" : "join-ride";
-        rideButton.disabled = !ride.owned && (ride.joined || ride.seats < 1);
-        rideButton.innerHTML = `${icon(ride.owned ? "close" : "seat")} ${ride.owned ? "Cancel ride"
-          : ride.joined ? "You’re in this ride" : ride.seats < 1 ? "Ride is full" : "Join this ride"}`;
+        const action = ride.owned ? "cancel-ride" : (ride.joined || ride.requested) ? "leave-ride" : "request-ride";
+        rideButton.dataset.action = action;
+        rideButton.disabled = (!ride.owned && !displayName)
+          || (action === "request-ride" && (ride.seats < 1 || !ride.canRequest));
+        rideButton.innerHTML = `${icon(ride.owned ? "close" : ride.joined ? "seat" : "close")} ${
+          ride.owned ? "Cancel ride" : ride.joined ? "Leave ride"
+            : ride.requested ? "Cancel request" : !ride.canRequest ? "Requests unavailable"
+              : ride.seats < 1 ? "Ride is full" : "Request to join"}`;
         document.getElementById("booking-status").textContent = "";
+        document.getElementById("ride-passengers").hidden = !ride.owned;
+        document.getElementById("passenger-list").replaceChildren();
+        document.getElementById("passenger-status").textContent = "";
+      }
+
+      async function loadRidePassengers() {
+        const list = document.getElementById("passenger-list");
+        const status = document.getElementById("passenger-status");
+        if (!selectedRide?.owned) return;
+        status.textContent = "";
+        try {
+          const passengers = await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/passengers`);
+          if (!Array.isArray(passengers)) throw new Error("The Java backend returned invalid passenger data.");
+          list.replaceChildren();
+          if (!passengers.length) {
+            status.textContent = "No passengers or requests yet.";
+            return;
+          }
+          passengers.forEach((passenger) => {
+            const item = document.createElement("div");
+            item.className = "passenger-item";
+            const label = document.createElement("span");
+            label.textContent = `${passenger.name} · ${passenger.status === "APPROVED" ? "Approved" : "Pending"}`;
+            item.appendChild(label);
+            if (passenger.status === "PENDING") {
+              const actions = document.createElement("div");
+              actions.className = "passenger-actions";
+              ["approve-request", "decline-request"].forEach((action) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.dataset.action = action;
+                button.dataset.rideId = String(selectedRide.id);
+                button.dataset.matric = passenger.matric;
+                button.disabled = action === "approve-request" && selectedRide.seats < 1;
+                button.textContent = action === "approve-request" ? "Approve" : "Decline";
+                actions.appendChild(button);
+              });
+              item.appendChild(actions);
+            }
+            list.appendChild(item);
+          });
+        } catch (error) {
+          status.textContent = error.message;
+        }
       }
 
       // Keep the saved profile name and initials consistent throughout the page.
@@ -1075,9 +1287,17 @@
             records.slice().reverse().forEach((record) => {
               const item = document.createElement("div");
               item.className = `notification-item${record.read ? "" : " unread"}`;
-              item.textContent = record.type === "seat"
-                ? `${record.senderName} joined your ride: ${record.context}.`
-                : `${record.senderName} sent you a message.`;
+              if (record.type === "request") {
+                item.textContent = `${record.senderName} requested to join your ride: ${record.context}.`;
+              } else if (record.type === "approved") {
+                item.textContent = `${record.senderName} approved your ride request: ${record.context}.`;
+              } else if (record.type === "declined") {
+                item.textContent = `${record.senderName} declined your ride request: ${record.context}.`;
+              } else if (record.type === "seat") {
+                item.textContent = `${record.senderName} joined your ride: ${record.context}.`;
+              } else {
+                item.textContent = `${record.senderName} sent you a message.`;
+              }
               const time = document.createElement("time");
               const date = new Date(Number(record.sentAt));
               if (Number.isNaN(date.getTime())) {
@@ -1228,6 +1448,7 @@
           if (!selectedRide) return;
           previousScreen = "rides";
           setScreen("detail");
+          await loadRidePassengers();
         } else if (action === "assistant-open-ride") {
           try {
             await loadRides();
@@ -1235,24 +1456,109 @@
             if (!selectedRide) throw new Error("That ride is no longer available.");
             previousScreen = "assistant";
             setScreen("detail");
+            await loadRidePassengers();
           } catch (error) {
             document.getElementById("assistant-status").textContent = error.message;
           }
-        } else if (action === "join-ride") {
+        } else if (action === "reply-to-ride") {
+          try {
+            const result = await callBackend(`rides/${encodeURIComponent(control.dataset.rideId)}/reply`, {});
+            await loadConversation(result.otherMatric);
+            previousScreen = "rides";
+            setScreen("chat");
+            chatReplyTag = "[Replied to your post] ";
+            const input = document.getElementById("chat-input");
+            input.value = chatReplyTag;
+            document.getElementById("chat-status").textContent =
+              "Write your message after the reply tag. It will be sent when you press the send button.";
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+            try {
+              await refreshBadges();
+            } catch (error) {
+              document.getElementById("chat-status").textContent =
+                `Your reply is ready, but unread indicators could not refresh: ${error.message}`;
+            }
+          } catch (error) {
+            document.getElementById("rides-status").textContent = error.message;
+          }
+        } else if (action === "request-ride") {
           if (!selectedRide) return;
           control.disabled = true;
+          let updatedRide;
           try {
-            const updatedRide = await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/join`, {});
-            selectedRide = updatedRide;
-            fillDetail();
+            updatedRide = await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/request`, {});
+          } catch (error) {
+            control.disabled = false;
+            document.getElementById("booking-status").textContent = error.message;
+            return;
+          }
+          selectedRide = updatedRide;
+          fillDetail();
+          try {
             await loadRides();
             selectedRide = rides.find((ride) => String(ride.id) === String(updatedRide.id)) || updatedRide;
             fillDetail();
             document.getElementById("booking-status").textContent =
-              updatedRide.warning || "Your seat is saved on this computer.";
+              updatedRide.warning || "Request sent. Your seat is not reserved until the driver approves.";
           } catch (error) {
-            if (!selectedRide.joined) control.disabled = false;
+            document.getElementById("booking-status").textContent =
+              `Your request was saved, but the ride list could not refresh: ${error.message}`;
+          }
+        } else if (action === "leave-ride") {
+          if (!selectedRide) return;
+          const wasPending = selectedRide.requested;
+          const prompt = wasPending
+            ? "Cancel your pending request for this ride?"
+            : "Leave this ride and free your seat?";
+          if (!window.confirm(prompt)) return;
+          control.disabled = true;
+          try {
+            await callBackend(`rides/${encodeURIComponent(selectedRide.id)}/leave`, {});
+            selectedRide = null;
+            setScreen("rides");
+            try {
+              await loadRides();
+              document.getElementById("rides-status").textContent =
+                wasPending ? "Your request was canceled." : "You left the ride and your seat was released.";
+            } catch (error) {
+              document.getElementById("rides-status").textContent =
+                `Your change was saved, but the ride list could not refresh: ${error.message}`;
+            }
+          } catch (error) {
+            control.disabled = false;
             document.getElementById("booking-status").textContent = error.message;
+          }
+        } else if (action === "approve-request" || action === "decline-request") {
+          const decision = action === "approve-request" ? "approve" : "decline";
+          control.disabled = true;
+          let result;
+          try {
+            result = await callBackend(
+              `rides/${encodeURIComponent(control.dataset.rideId)}/requests/${encodeURIComponent(control.dataset.matric)}/${decision}`,
+              {}
+            );
+          } catch (error) {
+            control.disabled = false;
+            document.getElementById("passenger-status").textContent = error.message;
+            return;
+          }
+          try {
+            await loadRides();
+            selectedRide = rides.find((ride) => String(ride.id) === String(control.dataset.rideId)) || selectedRide;
+            fillDetail();
+            await loadRidePassengers();
+            document.getElementById("booking-status").textContent = result.warning
+              || (decision === "approve" ? "Passenger approved." : "Request declined.");
+            try {
+              await refreshBadges();
+            } catch (error) {
+              document.getElementById("passenger-status").textContent =
+                `Decision saved, but unread indicators could not refresh: ${error.message}`;
+            }
+          } catch (error) {
+            document.getElementById("passenger-status").textContent =
+              `Decision saved, but passenger details could not refresh: ${error.message}`;
           }
         } else if (action === "cancel-ride") {
           if (!selectedRide || !window.confirm("Cancel and permanently remove this ride post?")) return;
@@ -1284,6 +1590,8 @@
           setScreen("messages");
         } else if (action === "open-chat") {
           try {
+            chatReplyTag = "";
+            document.getElementById("chat-input").value = "";
             await loadConversation(control.dataset.matric);
             document.getElementById("chat-status").textContent = "";
             previousScreen = "messages";
@@ -1421,13 +1729,23 @@
         if (!form.reportValidity() || !currentChatMatric) return;
         const input = document.getElementById("chat-input");
         const submit = form.querySelector('button[type="submit"]');
-        const message = input.value.trim();
-        if (!message) return;
+        const draft = input.value;
+        const body = chatReplyTag && draft.startsWith(chatReplyTag)
+          ? draft.slice(chatReplyTag.length).trim()
+          : draft.trim();
+        if (!body) {
+          document.getElementById("chat-status").textContent = "Enter a message after the reply tag.";
+          input.focus();
+          return;
+        }
+        // Keep the reply watermark even if the user edits or removes it from the draft.
+        const message = `${chatReplyTag}${body}`;
         input.disabled = true;
         submit.disabled = true;
         try {
           const result = await callBackend(`messages/${encodeURIComponent(currentChatMatric)}`, { message });
           input.value = "";
+          chatReplyTag = "";
           await loadConversation(currentChatMatric);
           document.getElementById("chat-status").textContent = result.warning || "";
         } catch (error) {
