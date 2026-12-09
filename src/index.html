@@ -1330,6 +1330,14 @@
 
       async function enterApp(profile) {
         updateProfileFields(profile);
+        // Reset the assistant conversation so a new login never sees the previous account's chat.
+        // Elements are checked because the page may be a cached copy that lacks the assistant screen.
+        const thread = document.getElementById("assistant-thread");
+        if (thread) thread.innerHTML = "";
+        const emptyHint = document.getElementById("assistant-empty");
+        if (emptyHint) emptyHint.hidden = false;
+        const assistantStatus = document.getElementById("assistant-status");
+        if (assistantStatus) assistantStatus.textContent = "";
         document.getElementById("app-status").hidden = true;
         setScreen("rides");
         try {
