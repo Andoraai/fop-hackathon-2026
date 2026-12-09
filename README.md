@@ -1,24 +1,3 @@
-## Getting Started
-
-Welcome to the VS Code Java world. Here is a guideline to help you get started to write Java code in Visual Studio Code.
-
-## Folder Structure
-
-The workspace contains two folders by default, where:
-
-- `src`: the folder to maintain sources
-- `lib`: the folder to maintain dependencies
-
-Meanwhile, the compiled output files will be generated in the `bin` folder by default.
-
-> If you want to customize the folder structure, open `.vscode/settings.json` and update the related settings there.
-
-## Dependency Management
-
-The `JAVA PROJECTS` view allows you to manage your dependencies. More details can be found [here](https://github.com/microsoft/vscode-java-dependency#manage-dependencies).
-
-----------------------------------------------------------------
-
 # HopIn UM
 WIX1002 Fundamentals of Programming Hackathon Project by team Software Assassins.
 
@@ -42,9 +21,10 @@ per person compared to driving solo.
 is a future feature and is not implemented.
 
 ## Run the local demo
-
+Before you start!
+Add your ILMU key to `ILMU_API_KEY=` in the project `.env` file to use the AI assistant.
 With a JDK installed, run `run.bat` from the project folder (or double-click it). Type `start` in its terminal to
-open the app in your browser at `http://127.0.0.1:8765/`, then type `close` to stop the server. Add your ILMU key to `ILMU_API_KEY=` in the project `.env` file to use the AI assistant.
+open the app in your browser at `http://127.0.0.1:8765/`, then type `close` to stop the server.
 
 ## Project Info
 
