@@ -42,10 +42,12 @@ public final class AssistantServiceTest {
     }
 
     private static void testQuestionIntent() {
-        check(App.isRideSearchQuestion("Find a ride to campus"));
-        check(App.isRideSearchQuestion("Do you have any rides from campus?"));
-        check(!App.isRideSearchQuestion("How can carpooling help reduce solo trips?"));
-        check(!App.isRideSearchQuestion("What pickup details should I confirm?"));
+        RidePost ride = new CarRide(7, "UM Central", "KL Sentral", "2026-12-09", "09:30",
+                "Driver", "", 2, false);
+        check(App.isSmallTalk("Hello!"));
+        check(!App.isSmallTalk("What pickup details should I confirm?"));
+        check(App.matchesQuestion("Anything going to KL Sentral?", ride) > 0);
+        check(App.matchesQuestion("Anything going to KL Sentral KL Sentral?", ride) == 1);
     }
 
     private static void testValidatedOutput(AssistantService.Candidate[] candidates) throws Exception {

@@ -6,6 +6,7 @@ public abstract class RidePost {
     private final String date;
     private final String time;
     private final String driver;
+    private final String ownerMatric;
     private final String note;
     protected int seats;
     protected final boolean luggage;
@@ -13,12 +14,18 @@ public abstract class RidePost {
 
     protected RidePost(long id, String pickup, String destination, String date, String time,
             String driver, String note, int seats, boolean luggage) {
+        this(id, pickup, destination, date, time, driver, "", note, seats, luggage);
+    }
+
+    protected RidePost(long id, String pickup, String destination, String date, String time,
+            String driver, String ownerMatric, String note, int seats, boolean luggage) {
         this.id = id;
         this.pickup = pickup;
         this.destination = destination;
         this.date = date;
         this.time = time;
         this.driver = driver;
+        this.ownerMatric = ownerMatric;
         this.note = note;
         this.seats = seats;
         this.luggage = luggage;
@@ -31,6 +38,7 @@ public abstract class RidePost {
     public String getDate() { return date; }
     public String getTime() { return time; }
     public String getDriver() { return driver; }
+    public String getOwnerMatric() { return ownerMatric; }
     public String getNote() { return note; }
     public String getStatus() { return status; }
     public abstract String getVehicleType();
@@ -43,9 +51,9 @@ public abstract class RidePost {
         status = seats == 0 ? "FULL" : "JOINED";
     }
 
-    void restoreSeat() {
+    void restoreSeat(boolean anotherPassengerJoined) {
         seats++;
-        status = "AVAILABLE";
+        status = anotherPassengerJoined ? "JOINED" : "AVAILABLE";
     }
 
     void restoreState(int availableSeats, String savedStatus) {

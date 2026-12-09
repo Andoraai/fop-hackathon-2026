@@ -1,9 +1,11 @@
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.awt.Desktop;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -15,6 +17,7 @@ public final class LocalServer {
     private static final int MAX_REQUEST_BYTES = 16 * 1024;
     private final File webRoot;
     private final App app;
+    private HttpServer server;
 
     private static final class FormFields {
         private final String[] keys;
@@ -38,9 +41,6 @@ public final class LocalServer {
     private LocalServer(File webRoot, App app) throws IOException {
         this.webRoot = webRoot.getCanonicalFile();
         this.app = app;
-        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
-        server.createContext("/", this::handle);
-        server.start();
     }
 
     public static void main(String[] args) throws IOException {
@@ -49,6 +49,31 @@ public final class LocalServer {
             throw new IOException("Run this command from the HopIn project folder.");
         }
         LocalServer server = new LocalServer(sourceDirectory, new App(new File(sourceDirectory, "data")));
+        BufferedReader console = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        System.out.println("Type 'start' to open HopIn or 'close' to exit.");
+        String command;
+        while ((command = console.readLine()) != null) {
+            if ("start".equalsIgnoreCase(command.trim())) {
+                server.start();
+            } else if ("close".equalsIgnoreCase(command.trim())) {
+                server.close();
+                System.out.println("HopIn server closed.");
+                return;
+            } else {
+                System.out.println("Type 'start' to open HopIn or 'close' to exit.");
+            }
+        }
+        server.close();
+    }
+
+    private void start() throws IOException {
+        if (server != null) {
+            System.out.println("HopIn is already running.");
+            return;
+        }
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", PORT), 0);
+        server.createContext("/", this::handle);
+        server.start();
         URI address = URI.create("http://127.0.0.1:" + PORT + "/");
         System.out.println("HopIn is available at " + address);
         if (Desktop.isDesktopSupported()) {
@@ -57,6 +82,13 @@ public final class LocalServer {
             } catch (IOException | UnsupportedOperationException exception) {
                 System.err.println("Could not open a browser: " + exception.getMessage());
             }
+        }
+    }
+
+    private void close() {
+        if (server != null) {
+            server.stop(0);
+            server = null;
         }
     }
 
@@ -90,10 +122,39 @@ public final class LocalServer {
         String result;
         if ("GET".equals(method) && "/api/profile".equals(path)) {
             result = app.getProfileJson();
+        } else if ("POST".equals(method) && "/api/signup".equals(path)) {
+            FormFields fields = readForm(exchange);
+            result = app.registerAccount(fields.get("matric"), fields.get("name"), fields.get("faculty"));
+        } else if ("POST".equals(method) && "/api/login".equals(path)) {
+            FormFields fields = readForm(exchange);
+            result = app.loginAccount(fields.get("matric"));
+        } else if ("POST".equals(method) && "/api/logout".equals(path)) {
+            readForm(exchange);
+            result = app.logout();
         } else if ("POST".equals(method) && "/api/profile".equals(path)) {
             FormFields fields = readForm(exchange);
-            result = app.saveProfile(fields.get("name"), fields.get("faculty"), fields.get("bio"),
-                    parseBoolean(fields.get("notifications"), true));
+            result = app.saveProfile(fields.get("matric"), fields.get("name"), fields.get("faculty"),
+                    fields.get("bio"), parseBoolean(fields.get("notifications"), true));
+        } else if ("GET".equals(method) && "/api/accounts".equals(path)) {
+            result = app.getAccountsJson();
+        } else if ("GET".equals(method) && "/api/unread".equals(path)) {
+            result = app.getUnreadCountsJson();
+        } else if ("GET".equals(method) && "/api/notifications".equals(path)) {
+            result = app.getNotificationsJson();
+        } else if ("POST".equals(method) && "/api/notifications/read".equals(path)) {
+            readForm(exchange);
+            result = app.markNotificationsReadJson();
+        } else if (path.startsWith("/api/messages/")) {
+            String matric = path.substring("/api/messages/".length());
+            if ("GET".equals(method)) {
+                result = app.getConversationJson(matric);
+            } else if ("POST".equals(method)) {
+                FormFields fields = readForm(exchange);
+                result = app.sendMessageJson(matric, fields.get("message"));
+            } else {
+                send(exchange, 405, "application/json; charset=utf-8", App.errorJson("Method not allowed."));
+                return;
+            }
         } else if ("GET".equals(method) && "/api/rides".equals(path)) {
             result = app.getRidesJson();
         } else if ("GET".equals(method) && "/api/user-rides".equals(path)) {
@@ -116,12 +177,34 @@ public final class LocalServer {
                 send(exchange, 502, "application/json; charset=utf-8", App.errorJson(message));
                 return;
             }
-        } else if ("POST".equals(method) && path.startsWith("/api/rides/") && path.endsWith("/join")) {
-            String id = path.substring("/api/rides/".length(), path.length() - "/join".length());
-            try {
-                result = app.bookRide(Long.parseLong(id));
-            } catch (NumberFormatException exception) {
-                throw new IllegalArgumentException("Invalid ride ID.");
+        } else if (path.startsWith("/api/rides/")) {
+            String[] parts = path.substring("/api/rides/".length()).split("/");
+            if (parts.length == 2 && "GET".equals(method) && "passengers".equals(parts[1])) {
+                result = app.getRidePassengersJson(parseRideId(parts[0]));
+            } else if ("POST".equals(method)) {
+                readForm(exchange);
+                long rideId = parseRideId(parts[0]);
+                if (parts.length == 2 && ("request".equals(parts[1]) || "join".equals(parts[1]))) {
+                    result = app.requestRide(rideId);
+                } else if (parts.length == 2 && "leave".equals(parts[1])) {
+                    result = app.leaveRide(rideId);
+                } else if (parts.length == 2 && "cancel".equals(parts[1])) {
+                    result = app.cancelRide(rideId);
+                } else if (parts.length == 2 && "reply".equals(parts[1])) {
+                    result = app.getRideReplyRecipientJson(rideId);
+                } else if (parts.length == 4 && "requests".equals(parts[1])
+                        && "approve".equals(parts[3])) {
+                    result = app.approveRideRequest(rideId, parts[2]);
+                } else if (parts.length == 4 && "requests".equals(parts[1])
+                        && "decline".equals(parts[3])) {
+                    result = app.declineRideRequest(rideId, parts[2]);
+                } else {
+                    send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
+                    return;
+                }
+            } else {
+                send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
+                return;
             }
         } else {
             send(exchange, 404, "application/json; charset=utf-8", App.errorJson("API endpoint not found."));
@@ -129,6 +212,14 @@ public final class LocalServer {
         }
         int status = result.startsWith("{\"error\":") ? 400 : 200;
         send(exchange, status, "application/json; charset=utf-8", result);
+    }
+
+    private static long parseRideId(String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("Invalid ride ID.");
+        }
     }
 
     private FormFields readForm(HttpExchange exchange) throws IOException {
